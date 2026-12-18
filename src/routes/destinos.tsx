@@ -1,5 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Send, Settings2 } from "lucide-react";
+import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
+import { ArrowUpRight, Send, Settings2 } from "lucide-react";
 import { AppShell } from "@/client/components/AppShell";
 import { EmptyState, Panel, StatusBadge } from "@/client/components/blocks";
 import { PageHeader } from "@/client/components/PageHeader";
@@ -27,12 +27,27 @@ export const Route = createFileRoute("/destinos")({
  */
 function DestinationsPage() {
   const { rows, emailReady } = Route.useLoaderData();
+  // Apps live beside the Gateway: apps.<domain> → data-connector.apps.<domain>.
+  const connectorUrl = useRouterState({
+    select: (s) => {
+      const root = s.matches[0]?.loaderData as { gatewayUrl?: string | null } | undefined;
+      return root?.gatewayUrl ? `https://data-connector.${new URL(root.gatewayUrl).host}/` : null;
+    },
+  });
   return (
     <AppShell>
       <PageHeader
         title="Destinos"
-        description="Para onde cada formulário manda as respostas: webhook assinado ou email para você."
+        description="Toda resposta vai para o Data Connector, na fonte Formulários. De lá ela segue para o Google Sheets e o CRM."
+        actions={
+          connectorUrl ? (
+            <Button variant="outline" render={<a href={connectorUrl} />}>
+              Abrir o Data Connector <ArrowUpRight />
+            </Button>
+          ) : null
+        }
       />
+      <h2 className="text-heading font-semibold">Também direto deste app</h2>
       {rows.length === 0 ? (
         <EmptyState
           icon={<Send aria-hidden />}
