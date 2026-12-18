@@ -1,8 +1,7 @@
-import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { AppShell } from "@/client/components/AppShell";
 import { EmptyState } from "@/client/components/EmptyState";
 import { Button } from "@/client/components/ui/button";
-import { FormNav } from "@/client/forms/shared";
 import { getForm } from "@/serverFunctions/forms";
 
 export const Route = createFileRoute("/forms/$formId")({
@@ -15,6 +14,8 @@ export const Route = createFileRoute("/forms/$formId")({
 function FormLayout() {
   const form = Route.useLoaderData();
   const { formId } = Route.useParams();
+  // Build and settings are editors: 720px (design system). Results is wide.
+  const wide = useRouterState({ select: (s) => s.location.pathname.endsWith("/results") });
   if (!form)
     return (
       <AppShell>
@@ -27,7 +28,7 @@ function FormLayout() {
       </AppShell>
     );
   return (
-    <AppShell nav={<FormNav formId={formId} />}>
+    <AppShell form={{ id: formId, title: form.title }} width={wide ? "full" : "narrow"}>
       <Outlet />
     </AppShell>
   );

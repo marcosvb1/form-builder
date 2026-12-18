@@ -1,0 +1,90 @@
+/* Design system — ligação dos tokens com o Tailwind (apps React). Importe
+   depois de "tailwindcss" e de ./tokens.css. O Automate não usa este arquivo. */
+
+@custom-variant dark (&:where([data-theme=openseo-dark], [data-theme=openseo-dark] *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  /* At --radius 0.5rem this scale equals Tailwind's defaults, so existing
+     rounded-* classes do not change. Fields (rounded-lg) are 0.5rem and cards
+     (rounded-xl) are 0.75rem. */
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 2);
+  --radius-3xl: calc(var(--radius) * 3);
+  --radius-4xl: calc(var(--radius) * 4);
+}
+
+/* Os quatro tamanhos de texto como utilitários: text-title, text-heading,
+   text-body, text-small. Com a base em 14px, text-body = text-sm e
+   text-small = text-xs, então os componentes shadcn já estão na escala. */
+@theme inline {
+  --font-sans: var(--ds-font);
+  --font-mono: var(--ds-mono);
+  --text-title: var(--ds-text-title);
+  --text-title--line-height: var(--ds-leading-title);
+  --text-title--font-weight: 600;
+  --text-title--letter-spacing: -0.015em;
+  --text-heading: var(--ds-text-heading);
+  --text-heading--line-height: var(--ds-leading-heading);
+  --text-heading--font-weight: 600;
+  --text-body: var(--ds-text-body);
+  --text-body--line-height: var(--ds-leading-body);
+  --text-small: var(--ds-text-small);
+  --text-small--line-height: var(--ds-leading-small);
+  --container-narrow: var(--ds-narrow);
+}
+
+/* O tamanho do corpo vai só no body: no html ele mudaria o rem e encolheria
+   todo o resto. */
+body {
+  @apply text-body;
+}
+
+html,
+body {
+  @apply m-0 bg-background text-foreground;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  height: 100%;
+  /* A página não rola: quem rola é a área de conteúdo do AppFrame. */
+  overflow: hidden;
+}

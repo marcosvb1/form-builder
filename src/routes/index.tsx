@@ -6,6 +6,7 @@ import { AppShell } from "@/client/components/AppShell";
 import { ConfirmDialog } from "@/client/components/ConfirmDialog";
 import { EmptyState } from "@/client/components/EmptyState";
 import { FormDialog } from "@/client/components/FormDialog";
+import { Panel } from "@/client/components/blocks";
 import { PageHeader } from "@/client/components/PageHeader";
 import { RowActionsMenu } from "@/client/components/RowActionsMenu";
 import { SegmentedToggle } from "@/client/components/SegmentedToggle";
@@ -17,7 +18,6 @@ import { Label } from "@/client/components/ui/label";
 import {
   Table,
   TableBody,
-  TableCard,
   TableCell,
   TableHead,
   TableHeader,
@@ -123,7 +123,7 @@ function FormsPage() {
           }
         />
       ) : (
-        <TableCard>
+        <Panel padded={false} className="overflow-hidden [&_tr]:border-border">
           <Table data-testid="forms-table">
             <TableHeader>
               <TableRow>
@@ -182,7 +182,7 @@ function FormsPage() {
               ))}
             </TableBody>
           </Table>
-        </TableCard>
+        </Panel>
       )}
 
       {dialog?.kind === "new" ? (

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/client/components/ConfirmDialog";
 import { EmptyState } from "@/client/components/EmptyState";
+import { Panel } from "@/client/components/blocks";
 import { PageHeader } from "@/client/components/PageHeader";
 import { Button } from "@/client/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/client/components/ui/card";
@@ -18,7 +19,6 @@ import { Spinner } from "@/client/components/ui/spinner";
 import {
   Table,
   TableBody,
-  TableCard,
   TableCell,
   TableHead,
   TableHeader,
@@ -182,7 +182,7 @@ function ResultsPage() {
 
           <section className="space-y-3">
             <h2 className="text-lg font-semibold">Responses</h2>
-            <TableCard>
+            <Panel padded={false} className="overflow-hidden [&_tr]:border-border">
               <Table data-testid="responses-table">
                 <TableHeader>
                   <TableRow>
@@ -215,7 +215,7 @@ function ResultsPage() {
                   ))}
                 </TableBody>
               </Table>
-            </TableCard>
+            </Panel>
             <div className="flex items-center justify-between text-sm text-muted-foreground">
               <span data-testid="page-info">
                 Page {page} of {pages} · {list.total} {list.total === 1 ? "response" : "responses"}
