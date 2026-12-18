@@ -1,7 +1,8 @@
 // The app's tools for AI clients, served by the Gateway at /mcp with the
-// signed-in user. Read-only: they use the same scoped queries as the pages.
+// signed-in user. They use the same scoped services as the pages.
 import { ToolError, defineTools } from "@every-app/sdk/server";
 import { z } from "zod";
+import { definitionSchema } from "@/lib/form";
 import { formFor } from "@/server/access";
 import * as forms from "@/server/forms";
 import * as results from "@/server/results";
@@ -12,6 +13,35 @@ export const tools = defineTools({
     risk: "read",
     input: z.object({}).strict(),
     handler: (_input, { user }) => forms.listForms(user, { all: false }),
+  },
+  create_form: {
+    description:
+      "Create a form from a full definition (welcome, questions, rules, endings, hiddenFields), owned by the user. Question types: short_text, long_text, email, phone, number, date, multiple_choice, dropdown, yes_no, rating, opinion_scale, statement; ids are 4-24 lowercase letters and digits. It starts as a draft unless open is true. Returns the form id and its public link path.",
+    risk: "write",
+    input: z
+      .object({
+        title: z.string().trim().min(1).max(200),
+        definition: definitionSchema,
+        open: z.boolean().default(false),
+      })
+      .strict(),
+    handler: async (input, { user }) => {
+      const { id } = await forms.createForm(
+        user,
+        input.title,
+        input.definition,
+      );
+      if (input.open)
+        await forms.updateSettings(user, {
+          formId: id,
+          status: "open",
+          closesAt: null,
+          responseLimit: null,
+          onePerBrowser: false,
+        });
+      const created = await forms.getForm(user, { formId: id });
+      return { id, status: created.status, link: `/f/${created.slug}` };
+    },
   },
   form_results: {
     description:

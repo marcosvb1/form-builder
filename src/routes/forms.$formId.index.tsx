@@ -2,7 +2,6 @@ import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, Eye, GitBranch, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/client/components/ConfirmDialog";
-import { PageHeader } from "@/client/components/PageHeader";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
@@ -26,7 +25,6 @@ import { Textarea } from "@/client/components/ui/textarea";
 import { EndingEditor } from "@/client/builder/EndingEditor";
 import { QuestionEditor } from "@/client/builder/QuestionEditor";
 import { useFormSaver } from "@/client/builder/useFormSaver";
-import { StatusBadge } from "@/client/forms/shared";
 import { Runner } from "@/client/respond/Runner";
 import {
   QUESTION_TYPES,
@@ -101,22 +99,14 @@ function BuilderPage() {
 
   return (
     <>
-      <PageHeader
-        title={form.title}
-        description={
-          <span className="inline-flex items-center gap-2">
-            <StatusBadge status={form.status} />
-            <span data-testid="save-state">
-              {state === "saving" ? "Saving…" : state === "error" ? "Not saved" : "Saved"}
-            </span>
-          </span>
-        }
-        actions={
-          <Button variant="outline" onClick={() => setEditing({ kind: "preview" })} data-testid="preview">
-            <Eye /> Preview
-          </Button>
-        }
-      />
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm text-muted-foreground" data-testid="save-state">
+          {state === "saving" ? "Saving…" : state === "error" ? "Not saved" : "Saved"}
+        </span>
+        <Button variant="outline" onClick={() => setEditing({ kind: "preview" })} data-testid="preview">
+          <Eye /> Preview
+        </Button>
+      </div>
       {readOnly ? (
         <Alert>
           <AlertDescription>This form belongs to another member. You can look but not change it.</AlertDescription>

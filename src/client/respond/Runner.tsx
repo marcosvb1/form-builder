@@ -326,6 +326,20 @@ function AnswerInput({
       return <Input id={id} autoFocus value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} />;
     case "email":
       return <Input id={id} autoFocus type="email" value={text} onChange={(e) => setText(e.target.value)} />;
+    case "phone":
+      return (
+        <Input
+          id={id}
+          autoFocus
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="(79) 99999-9999"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={30}
+        />
+      );
     case "date":
       return <Input id={id} autoFocus type="date" value={text} onChange={(e) => setText(e.target.value)} />;
     case "long_text":

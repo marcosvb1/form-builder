@@ -3,7 +3,6 @@ import { ExternalLink, Plus, RefreshCw, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CopyButton } from "@/client/components/CopyButton";
-import { PageHeader } from "@/client/components/PageHeader";
 import { SimpleSelect } from "@/client/components/SimpleSelect";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Badge } from "@/client/components/ui/badge";
@@ -67,7 +66,6 @@ function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Share & settings" description={form.title} />
       {!form.canEdit ? (
         <Alert>
           <AlertDescription>This form belongs to another member. You can look but not change it.</AlertDescription>

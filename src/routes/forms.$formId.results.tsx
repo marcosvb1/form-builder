@@ -3,7 +3,6 @@ import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download } 
 import { useState } from "react";
 import { EmptyState } from "@/client/components/EmptyState";
 import { Panel } from "@/client/components/blocks";
-import { PageHeader } from "@/client/components/PageHeader";
 import { Button } from "@/client/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/client/components/ui/card";
 import {
@@ -79,15 +78,11 @@ function ResultsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Results"
-        description={form.title}
-        actions={
-          <Button variant="outline" render={<a href={`/export/${form.id}`} download />} data-testid="download-csv">
-            <Download /> Download CSV
-          </Button>
-        }
-      />
+      <div className="flex justify-end">
+        <Button variant="outline" render={<a href={`/export/${form.id}`} download />} data-testid="download-csv">
+          <Download /> Download CSV
+        </Button>
+      </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="metrics">
         <Metric label="Views" value={String(summary.views)} testId="metric-views" />
