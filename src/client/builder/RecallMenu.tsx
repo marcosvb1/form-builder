@@ -6,7 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/client/components/ui/dropdown-menu";
-import type { FormDefinition, Question } from "@/lib/form";
+import { responseFields, type FormDefinition, type Question } from "@/lib/form";
 
 /** Inserts a placeholder that shows an earlier answer, a hidden field or the score. */
 export function RecallMenu({
@@ -30,7 +30,7 @@ export function RecallMenu({
             {q.title}
           </DropdownMenuItem>
         ))}
-        {definition.hiddenFields.map((name) => (
+        {responseFields(definition).map((name) => (
           <DropdownMenuItem key={name} onClick={() => onPick(`{{hidden:${name}}}`)}>
             Hidden: {name}
           </DropdownMenuItem>

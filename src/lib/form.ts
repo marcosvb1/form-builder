@@ -112,6 +112,33 @@ export const endingSchema = z.object({
 });
 export type Ending = z.infer<typeof endingSchema>;
 
+/**
+ * Tracking fields every form keeps without setup: the campaign tags and
+ * click ids of the link, and where the respondent came from. They are saved
+ * with each response and go on to the Data Connector (and the CRM) like the
+ * form's own hidden fields.
+ */
+export const TRACKING_FIELDS = [
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_term",
+  "utm_content",
+  "gclid",
+  "fbclid",
+  "ref",
+  "referrer",
+  "landing_page",
+] as const;
+/** Read from the page, not the link. */
+export const PAGE_TRACKING_FIELDS = ["referrer", "landing_page"] as const;
+
+/** The tracking fields, then the form's own hidden fields. */
+export function responseFields(definition: { hiddenFields: string[] }): string[] {
+  const own = definition.hiddenFields.filter((name) => !(TRACKING_FIELDS as readonly string[]).includes(name));
+  return [...TRACKING_FIELDS, ...own];
+}
+
 export const hiddenFieldName = z
   .string()
   .regex(/^[a-z][a-z0-9_]{0,31}$/, "Lowercase letters, digits and _");

@@ -13,7 +13,7 @@ import { Input } from "@/client/components/ui/input";
 import { Label } from "@/client/components/ui/label";
 import { Switch } from "@/client/components/ui/switch";
 import { errorMessage, formatDate, type FormStatus } from "@/client/forms/shared";
-import { hiddenFieldName } from "@/lib/form";
+import { TRACKING_FIELDS, hiddenFieldName } from "@/lib/form";
 import {
   getForm,
   getNotifications,
@@ -195,6 +195,16 @@ function HiddenFieldsCard({ form, link }: { form: FormData; link: string }) {
         <CardDescription>Values passed in the link are saved with each response.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
+        <div className="space-y-1.5">
+          <p className="text-sm text-muted-foreground">Kept on every form, no setup needed:</p>
+          <div className="flex flex-wrap gap-1.5" data-testid="tracking-fields">
+            {TRACKING_FIELDS.map((field) => (
+              <Badge key={field} variant="outline">
+                {field}
+              </Badge>
+            ))}
+          </div>
+        </div>
         {fields.length ? (
           <div className="flex flex-wrap gap-2">
             {fields.map((field) => (
@@ -214,6 +224,8 @@ function HiddenFieldsCard({ form, link }: { form: FormData; link: string }) {
             const parsed = hiddenFieldName.safeParse(name.trim());
             if (!parsed.success) return setProblem(parsed.error.issues[0]!.message);
             if (fields.includes(parsed.data)) return setProblem("Already added");
+            if ((TRACKING_FIELDS as readonly string[]).includes(parsed.data))
+              return setProblem("Already kept on every form");
             setProblem(null);
             setName("");
             void save([...fields, parsed.data]);

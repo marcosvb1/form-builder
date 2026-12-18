@@ -3,6 +3,7 @@ import { createFileRoute, useRouter, type ErrorComponentProps } from "@tanstack/
 import { ErrorState, LoadingState } from "@/client/components/blocks";
 import { Card, CardContent } from "@/client/components/ui/card";
 import { Runner } from "@/client/respond/Runner";
+import { PAGE_TRACKING_FIELDS, responseFields } from "@/lib/form";
 import { getPublicForm } from "@/serverFunctions/respond";
 
 export const Route = createFileRoute("/f/$slug/")({
@@ -47,6 +48,18 @@ function PublicError({ error }: ErrorComponentProps) {
   );
 }
 
+/**
+ * Where the respondent came from and the page they landed on, read in the
+ * browser (empty while rendering on the server). A link's own ?referrer=
+ * loses to the real one.
+ */
+function pageTracking(): Partial<Record<(typeof PAGE_TRACKING_FIELDS)[number], string>> {
+  if (typeof window === "undefined") return {};
+  const fields: Record<string, string> = { landing_page: window.location.href.slice(0, 500) };
+  if (document.referrer) fields.referrer = document.referrer.slice(0, 500);
+  return fields;
+}
+
 function RespondPage() {
   const form = Route.useLoaderData();
   const search = Route.useSearch();
@@ -58,11 +71,14 @@ function RespondPage() {
             definition={form.definition}
             slug={slug}
             onePerBrowser={form.onePerBrowser}
-            hidden={Object.fromEntries(
-              form.definition.hiddenFields
-                .filter((name) => search[name] !== undefined)
-                .map((name) => [name, search[name]!]),
-            )}
+            hidden={{
+              ...Object.fromEntries(
+                responseFields(form.definition)
+                  .filter((name) => search[name] !== undefined)
+                  .map((name) => [name, search[name]!]),
+              ),
+              ...pageTracking(),
+            }}
           />
         ) : (
           <Card>
