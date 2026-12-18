@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ChartColumn, FileText, Hammer, Share2 } from "lucide-react";
+import { ChartColumn, FileText, Hammer, Inbox, Send, Share2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { AppFrame, NavGroup, NavItem } from "@/client/components/AppFrame";
 
@@ -33,6 +33,18 @@ export function AppShell({
               label="Forms"
               active={pathname === "/"}
               render={<Link to="/" />}
+            />
+            <NavItem
+              icon={<Inbox />}
+              label="Envios"
+              active={pathname === "/envios"}
+              render={<Link to="/envios" search={{ page: undefined }} />}
+            />
+            <NavItem
+              icon={<Send />}
+              label="Destinos"
+              active={pathname === "/destinos"}
+              render={<Link to="/destinos" />}
             />
           </NavGroup>
           {form ? (

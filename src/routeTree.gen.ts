@@ -10,6 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DestinosRouteImport } from './routes/destinos'
+import { Route as EnviosRouteImport } from './routes/envios'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as ExportFormIdRouteImport } from './routes/export.$formId'
 import { Route as FormsFormIdRouteImport } from './routes/forms.$formId'
@@ -23,6 +25,16 @@ import { Route as FormsFormIdSettingsRouteImport } from './routes/forms.$formId.
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DestinosRoute = DestinosRouteImport.update({
+  id: '/destinos',
+  path: '/destinos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnviosRoute = EnviosRouteImport.update({
+  id: '/envios',
+  path: '/envios',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HealthRoute = HealthRouteImport.update({
@@ -73,6 +85,8 @@ const FormsFormIdSettingsRoute = FormsFormIdSettingsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/destinos': typeof DestinosRoute
+  '/envios': typeof EnviosRoute
   '/health': typeof HealthRoute
   '/export/$formId': typeof ExportFormIdRoute
   '/forms/$formId': typeof FormsFormIdRouteWithChildren
@@ -85,6 +99,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/destinos': typeof DestinosRoute
+  '/envios': typeof EnviosRoute
   '/health': typeof HealthRoute
   '/export/$formId': typeof ExportFormIdRoute
   '/f/$slug/submit': typeof FSlugSubmitRoute
@@ -97,6 +113,8 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/destinos': typeof DestinosRoute
+  '/envios': typeof EnviosRoute
   '/health': typeof HealthRoute
   '/export/$formId': typeof ExportFormIdRoute
   '/forms/$formId': typeof FormsFormIdRouteWithChildren
@@ -111,6 +129,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/destinos'
+    | '/envios'
     | '/health'
     | '/export/$formId'
     | '/forms/$formId'
@@ -123,6 +143,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/destinos'
+    | '/envios'
     | '/health'
     | '/export/$formId'
     | '/f/$slug/submit'
@@ -134,6 +156,8 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/destinos'
+    | '/envios'
     | '/health'
     | '/export/$formId'
     | '/forms/$formId'
@@ -147,6 +171,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DestinosRoute: typeof DestinosRoute
+  EnviosRoute: typeof EnviosRoute
   HealthRoute: typeof HealthRoute
   ExportFormIdRoute: typeof ExportFormIdRoute
   FormsFormIdRoute: typeof FormsFormIdRouteWithChildren
@@ -162,6 +188,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/destinos': {
+      id: '/destinos'
+      path: '/destinos'
+      fullPath: '/destinos'
+      preLoaderRoute: typeof DestinosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/envios': {
+      id: '/envios'
+      path: '/envios'
+      fullPath: '/envios'
+      preLoaderRoute: typeof EnviosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/health': {
@@ -248,6 +288,8 @@ const FormsFormIdRouteWithChildren = FormsFormIdRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DestinosRoute: DestinosRoute,
+  EnviosRoute: EnviosRoute,
   HealthRoute: HealthRoute,
   ExportFormIdRoute: ExportFormIdRoute,
   FormsFormIdRoute: FormsFormIdRouteWithChildren,
