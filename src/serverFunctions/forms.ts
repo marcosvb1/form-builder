@@ -1,0 +1,94 @@
+import { createServerFn } from "@tanstack/react-start";
+import { env } from "cloudflare:workers";
+import { integrationStatus, isAdmin } from "@every-app/sdk/server";
+import { ensureUserMiddleware } from "@every-app/sdk/tanstack-start";
+import { formFor, rememberUser } from "@/server/access";
+import * as ai from "@/server/ai";
+import * as forms from "@/server/forms";
+
+// Each runs behind ensureUserMiddleware: `context.user` is the member the
+// Gateway signed in, and every query checks what they may do with the form.
+
+export const getFormsPage = createServerFn()
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => forms.listInput.parse(data ?? {}))
+  .handler(async ({ data, context: { user } }) => {
+    await rememberUser(user);
+    const [list, aiOn] = await Promise.all([forms.listForms(user, data), ai.aiReady(env)]);
+    return { forms: list, isAdmin: isAdmin(user), aiOn };
+  });
+
+export const createForm = createServerFn({ method: "POST" })
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => forms.createFormInput.parse(data))
+  .handler(async ({ data, context: { user } }) => {
+    await rememberUser(user);
+    return forms.createForm(user, data.title);
+  });
+
+export const draftForm = createServerFn({ method: "POST" })
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => ai.draftInput.parse(data))
+  .handler(async ({ data, context: { user } }) => {
+    await rememberUser(user);
+    const draft = await ai.draftDefinition(env, data.prompt);
+    return forms.createForm(user, draft.title, draft.definition);
+  });
+
+export const renameForm = createServerFn({ method: "POST" })
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => forms.renameInput.parse(data))
+  .handler(({ data, context: { user } }) => forms.renameForm(user, data));
+
+export const duplicateForm = createServerFn({ method: "POST" })
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => forms.formIdInput.parse(data))
+  .handler(({ data, context: { user } }) => forms.duplicateForm(user, data));
+
+export const deleteForm = createServerFn({ method: "POST" })
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => forms.formIdInput.parse(data))
+  .handler(({ data, context: { user } }) => forms.deleteForm(user, data));
+
+/** The form for its pages, or null when this member may not see it. */
+export const getForm = createServerFn()
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => forms.formIdInput.parse(data))
+  .handler(async ({ data, context: { user } }) => {
+    if (!(await formFor(user, data.formId, "read"))) return null;
+    return forms.getForm(user, data);
+  });
+
+export const saveDefinition = createServerFn({ method: "POST" })
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => forms.saveDefinitionInput.parse(data))
+  .handler(({ data, context: { user } }) => forms.saveDefinition(user, data));
+
+export const updateSettings = createServerFn({ method: "POST" })
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => forms.settingsInput.parse(data))
+  .handler(({ data, context: { user } }) => forms.updateSettings(user, data));
+
+export const getNotifications = createServerFn()
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => forms.formIdInput.parse(data))
+  .handler(async ({ data, context: { user } }) => {
+    const deliveries = await forms.listDeliveries(user, data);
+    let emailReady = false;
+    try {
+      emailReady = (await integrationStatus({ env, provider: "email" })).ready;
+    } catch {
+      emailReady = false;
+    }
+    return { deliveries, emailReady };
+  });
+
+export const updateNotifications = createServerFn({ method: "POST" })
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => forms.notificationsInput.parse(data))
+  .handler(({ data, context: { user } }) => forms.updateNotifications(user, data));
+
+export const rotateWebhookSecret = createServerFn({ method: "POST" })
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => forms.formIdInput.parse(data))
+  .handler(({ data, context: { user } }) => forms.rotateWebhookSecret(user, data));

@@ -1,0 +1,342 @@
+import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
+import { ExternalLink, Plus, RefreshCw, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { CopyButton } from "@/client/components/CopyButton";
+import { PageHeader } from "@/client/components/PageHeader";
+import { SimpleSelect } from "@/client/components/SimpleSelect";
+import { Alert, AlertDescription } from "@/client/components/ui/alert";
+import { Badge } from "@/client/components/ui/badge";
+import { Button } from "@/client/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/client/components/ui/card";
+import { Input } from "@/client/components/ui/input";
+import { Label } from "@/client/components/ui/label";
+import { Switch } from "@/client/components/ui/switch";
+import { errorMessage, formatDate, type FormStatus } from "@/client/forms/shared";
+import { hiddenFieldName } from "@/lib/form";
+import {
+  getForm,
+  getNotifications,
+  rotateWebhookSecret,
+  saveDefinition,
+  updateNotifications,
+  updateSettings,
+} from "@/serverFunctions/forms";
+
+export const Route = createFileRoute("/forms/$formId/settings")({
+  loader: ({ params }) => getNotifications({ data: { formId: params.formId } }).catch(() => null),
+  component: SettingsPage,
+});
+
+const parent = getRouteApi("/forms/$formId");
+
+function useAction() {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  return {
+    pending,
+    async run(work: () => Promise<unknown>, done: string) {
+      setPending(true);
+      try {
+        await work();
+        toast.success(done);
+        await router.invalidate();
+      } catch (cause) {
+        toast.error(errorMessage(cause));
+      } finally {
+        setPending(false);
+      }
+    },
+  };
+}
+
+/** An ISO time as the value of a datetime-local input, in local time. */
+function toLocalInput(iso: string | null) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function SettingsPage() {
+  const form = parent.useLoaderData()!;
+  const notifications = Route.useLoaderData();
+  const [origin, setOrigin] = useState("");
+  useEffect(() => setOrigin(window.location.origin), []);
+  const link = `${origin}/f/${form.slug}`;
+
+  return (
+    <>
+      <PageHeader title="Share & settings" description={form.title} />
+      {!form.canEdit ? (
+        <Alert>
+          <AlertDescription>This form belongs to another member. You can look but not change it.</AlertDescription>
+        </Alert>
+      ) : null}
+      <fieldset disabled={!form.canEdit} className="min-w-0 space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Link</CardTitle>
+            <CardDescription>
+              {form.status === "open" ? "Anyone with the link can respond." : "Respondents see a closed message until the form is open."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap items-center gap-2">
+            <code className="min-w-0 flex-1 truncate rounded-md bg-muted px-3 py-2 text-sm" data-testid="share-link">
+              {origin ? link : `/f/${form.slug}`}
+            </code>
+            <CopyButton value={link} successMessage="Link copied" label="Copy link" />
+            <Button variant="outline" render={<a href={`/f/${form.slug}`} target="_blank" rel="noreferrer" />}>
+              <ExternalLink /> Open
+            </Button>
+          </CardContent>
+        </Card>
+
+        <StatusCard form={form} />
+        <HiddenFieldsCard form={form} link={link} />
+        {notifications ? <NotificationsCard form={form} notifications={notifications} /> : null}
+      </fieldset>
+    </>
+  );
+}
+
+type FormData = NonNullable<Awaited<ReturnType<typeof getForm>>>;
+
+function StatusCard({ form }: { form: FormData }) {
+  const action = useAction();
+  const [status, setStatus] = useState<FormStatus>(form.status);
+  const [closesAt, setClosesAt] = useState(toLocalInput(form.closesAt));
+  const [limit, setLimit] = useState(form.responseLimit ? String(form.responseLimit) : "");
+  const [onePerBrowser, setOnePerBrowser] = useState(form.onePerBrowser);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Responses</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void action.run(
+              () =>
+                updateSettings({
+                  data: {
+                    formId: form.id,
+                    status,
+                    closesAt: closesAt ? new Date(closesAt).toISOString() : null,
+                    responseLimit: limit ? Math.trunc(Number(limit)) : null,
+                    onePerBrowser,
+                  },
+                }),
+              "Settings saved",
+            );
+          }}
+        >
+          <div className="grid gap-2 sm:max-w-xs">
+            <Label>Status</Label>
+            <SimpleSelect
+              label="Status"
+              testId="status-select"
+              value={status}
+              onChange={setStatus}
+              items={[
+                { value: "draft", label: "Draft" },
+                { value: "open", label: "Open: accepting responses" },
+                { value: "closed", label: "Closed" },
+              ]}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-2">
+              <Label htmlFor="closes-at">Close on</Label>
+              <Input id="closes-at" type="datetime-local" value={closesAt} onChange={(e) => setClosesAt(e.target.value)} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="response-limit">Maximum responses</Label>
+              <Input
+                id="response-limit"
+                type="number"
+                min={1}
+                placeholder="No limit"
+                value={limit}
+                onChange={(e) => setLimit(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Switch id="one-per-browser" checked={onePerBrowser} onCheckedChange={setOnePerBrowser} />
+            <Label htmlFor="one-per-browser">One response per browser</Label>
+          </div>
+          <Button type="submit" pending={action.pending} data-testid="save-settings">
+            Save
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function HiddenFieldsCard({ form, link }: { form: FormData; link: string }) {
+  const action = useAction();
+  const [name, setName] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const fields = form.definition.hiddenFields;
+  const save = (hiddenFields: string[]) =>
+    action.run(
+      () => saveDefinition({ data: { formId: form.id, definition: { ...form.definition, hiddenFields } } }),
+      "Hidden fields saved",
+    );
+  const example = fields.length ? `${link}?${fields.map((f) => `${f}=xxxxx`).join("&")}` : null;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Hidden fields</CardTitle>
+        <CardDescription>Values passed in the link are saved with each response.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {fields.length ? (
+          <div className="flex flex-wrap gap-2">
+            {fields.map((field) => (
+              <Badge key={field} variant="secondary" className="gap-1">
+                {field}
+                <button type="button" aria-label={`Remove ${field}`} onClick={() => save(fields.filter((f) => f !== field))}>
+                  <X className="size-3" />
+                </button>
+              </Badge>
+            ))}
+          </div>
+        ) : null}
+        <form
+          className="flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const parsed = hiddenFieldName.safeParse(name.trim());
+            if (!parsed.success) return setProblem(parsed.error.issues[0]!.message);
+            if (fields.includes(parsed.data)) return setProblem("Already added");
+            setProblem(null);
+            setName("");
+            void save([...fields, parsed.data]);
+          }}
+        >
+          <Input aria-label="Hidden field name" placeholder="source" className="max-w-48" value={name} onChange={(e) => setName(e.target.value)} />
+          <Button type="submit" variant="outline" pending={action.pending}>
+            <Plus /> Add
+          </Button>
+        </form>
+        {problem ? <p className="text-sm text-destructive">{problem}</p> : null}
+        {example ? (
+          <p className="text-sm break-all text-muted-foreground" data-testid="hidden-example">
+            {example}
+          </p>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function NotificationsCard({
+  form,
+  notifications,
+}: {
+  form: FormData;
+  notifications: Awaited<ReturnType<typeof getNotifications>>;
+}) {
+  const action = useAction();
+  const [webhookUrl, setWebhookUrl] = useState(form.webhookUrl);
+  const [notifyEmail, setNotifyEmail] = useState(form.notifyEmail);
+  const save = (next: { webhookUrl: string; notifyEmail: boolean }) =>
+    action.run(() => updateNotifications({ data: { formId: form.id, ...next } }), "Notifications saved");
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Notifications</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <Switch
+              id="notify-email"
+              checked={notifyEmail}
+              disabled={!notifications.emailReady}
+              onCheckedChange={(checked) => {
+                setNotifyEmail(checked);
+                void save({ webhookUrl, notifyEmail: checked });
+              }}
+            />
+            <Label htmlFor="notify-email">Email me each new response</Label>
+          </div>
+          {!notifications.emailReady ? (
+            <p className="text-sm text-muted-foreground" data-testid="email-off">
+              Email isn't set up on your Gateway yet.
+            </p>
+          ) : null}
+        </div>
+
+        <form
+          className="space-y-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save({ webhookUrl, notifyEmail });
+          }}
+        >
+          <Label htmlFor="webhook-url">Webhook URL</Label>
+          <div className="flex gap-2">
+            <Input
+              id="webhook-url"
+              type="url"
+              placeholder="https://example.com/hooks/forms"
+              value={webhookUrl}
+              onChange={(e) => setWebhookUrl(e.target.value)}
+            />
+            <Button type="submit" variant="outline" pending={action.pending} data-testid="save-webhook">
+              Save
+            </Button>
+          </div>
+        </form>
+
+        <div className="space-y-2">
+          <Label>Signing secret</Label>
+          <p className="text-sm text-muted-foreground">
+            Each delivery carries an <code>X-Signature-SHA256</code> header: the hex HMAC-SHA256 of the body with this secret.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <code className="min-w-0 flex-1 truncate rounded-md bg-muted px-3 py-2 text-sm" data-testid="webhook-secret">
+              {form.webhookSecret}
+            </code>
+            <CopyButton value={form.webhookSecret} successMessage="Secret copied" label="Copy secret" />
+            <Button
+              variant="outline"
+              pending={action.pending}
+              onClick={() => action.run(() => rotateWebhookSecret({ data: { formId: form.id } }), "New secret made")}
+            >
+              <RefreshCw /> New secret
+            </Button>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <h3 className="text-sm font-medium">Recent deliveries</h3>
+          {notifications.deliveries.length === 0 ? (
+            <p className="text-sm text-muted-foreground">None yet.</p>
+          ) : (
+            <ul className="divide-y divide-border rounded-lg border border-border text-sm" data-testid="deliveries">
+              {notifications.deliveries.map((d) => (
+                <li key={d.id} className="flex items-center justify-between gap-3 px-3 py-2" data-testid="delivery">
+                  <span>{formatDate(d.createdAt)}</span>
+                  {d.ok ? (
+                    <Badge variant="success">Delivered {d.httpStatus}</Badge>
+                  ) : (
+                    <Badge variant="destructive" title={d.error ?? undefined}>
+                      Failed{d.httpStatus ? ` ${d.httpStatus}` : ""}
+                    </Badge>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
