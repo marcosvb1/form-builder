@@ -6,6 +6,7 @@ import { z } from "zod";
 import { definitionSchema } from "@/lib/form";
 import { formFor } from "@/server/access";
 import * as forms from "@/server/forms";
+import * as formSite from "@/server/formSite";
 import * as importer from "@/server/importer";
 import * as results from "@/server/results";
 
@@ -80,6 +81,30 @@ export const tools = defineTools({
       if (!(await formFor(user, input.formId, "read")))
         throw new ToolError("No form with that id");
       return results.summary(user, input, env as never);
+    },
+  },
+  get_form_analytics_site: {
+    description:
+      "Which OpenAnalytics site a form counts its visits, form_start and form_submit in (siteId null = the organization's default), and the sites it can pick. Call list_forms first for the id.",
+    risk: "read",
+    input: forms.formIdInput,
+    handler: async (input, { user }) => {
+      if (!(await formFor(user, input.formId, "read"))) throw new ToolError("No form with that id");
+      return formSite.getFormSite(user, env as never, input.formId);
+    },
+  },
+  update_form_analytics_site: {
+    description:
+      "Make a form count in another OpenAnalytics site, such as its brand's (siteId from get_form_analytics_site), or null for the organization's default. Only the form's owner. The site must allow the Form Builder's domain.",
+    risk: "write",
+    input: formSite.formSiteInput,
+    handler: async (input, { user }) => {
+      if (!(await formFor(user, input.formId, "write"))) throw new ToolError("No form with that id you can change");
+      try {
+        return await formSite.saveFormSite(user, env as never, input);
+      } catch (cause) {
+        throw new ToolError(cause instanceof Error ? cause.message : "Couldn't save");
+      }
     },
   },
 });

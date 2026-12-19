@@ -2,7 +2,7 @@
 // (the Form Builder keeps no counter of its own): the public page loads the
 // site's script, and the Runner reports form_start and form_submit with the
 // form's id. Read with OpenAnalytics' read key (`/api/read`, x-read-key).
-import { scriptFor } from "./analytics";
+import { scriptForForm } from "./analytics";
 
 export interface ReadEnv {
   OPENANALYTICS_READ_KEY?: string;
@@ -76,11 +76,11 @@ export function eventCounts(answer: { data?: unknown }): { starts: number; submi
 
 export async function formAnalytics(
   env: ReadEnv,
-  form: { id: string; slug: string; orgId: string },
+  form: { id: string; slug: string; orgId: string; analyticsSiteId: string | null },
   days = 90,
   now = Date.now(),
 ): Promise<FormAnalytics> {
-  const script = await scriptFor(form.orgId);
+  const script = await scriptForForm(form);
   if (!script)
     return { status: "unavailable", reason: "OpenAnalytics isn't on for forms yet: an admin turns it on in Destinos." };
   const key = env.OPENANALYTICS_READ_KEY?.trim();
@@ -117,5 +117,25 @@ export async function formAnalytics(
       status: "unavailable",
       reason: error instanceof ReadError ? error.message : "Couldn't reach OpenAnalytics just now.",
     };
+  }
+}
+
+interface OaSite {
+  id: string;
+  name: string;
+  domain: string;
+}
+
+/** The OpenAnalytics sites the read key sees, or null when they can't be read. */
+export async function listSites(env: ReadEnv, orgScript: string): Promise<OaSite[] | null> {
+  const key = env.OPENANALYTICS_READ_KEY?.trim();
+  if (!key) return null;
+  try {
+    const answer = await read(new URL(orgScript).origin, key, "sites", {});
+    return itemsOf(answer)
+      .filter((item) => typeof item.id === "string")
+      .map((item) => ({ id: String(item.id), name: String(item.name ?? item.id), domain: String(item.domain ?? "") }));
+  } catch {
+    return null;
   }
 }

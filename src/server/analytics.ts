@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { analyticsSettings } from "@/db/schema";
-import { scriptUrlOf } from "@/lib/analytics";
+import { scriptUrlOf, siteScript } from "@/lib/analytics";
 import type { Viewer } from "./access";
 
 export const analyticsInput = z
@@ -41,11 +41,17 @@ export async function saveAnalytics(user: Viewer, input: z.infer<typeof analytic
   return { scriptUrl };
 }
 
-/** For the public page of a form of this organization. */
+/** The organization's script: its OpenAnalytics and its default site. */
 export async function scriptFor(orgId: string): Promise<string | null> {
   const [row] = await db
     .select({ scriptUrl: analyticsSettings.scriptUrl })
     .from(analyticsSettings)
     .where(eq(analyticsSettings.orgId, orgId));
   return row?.scriptUrl ?? null;
+}
+
+/** For a form's public page: its own site when it has one, else the organization's. */
+export async function scriptForForm(form: { orgId: string; analyticsSiteId: string | null }): Promise<string | null> {
+  const orgScript = await scriptFor(form.orgId);
+  return orgScript ? siteScript(orgScript, form.analyticsSiteId) : null;
 }

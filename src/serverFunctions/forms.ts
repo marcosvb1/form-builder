@@ -5,6 +5,7 @@ import { ensureUserMiddleware } from "@every-app/sdk/tanstack-start";
 import { formFor, rememberUser } from "@/server/access";
 import * as ai from "@/server/ai";
 import * as forms from "@/server/forms";
+import * as formSite from "@/server/formSite";
 import * as importer from "@/server/importer";
 
 // Each runs behind ensureUserMiddleware: `context.user` is the member the
@@ -104,3 +105,13 @@ export const rotateWebhookSecret = createServerFn({ method: "POST" })
   .middleware([ensureUserMiddleware])
   .validator((data: unknown) => forms.formIdInput.parse(data))
   .handler(({ data, context: { user } }) => forms.rotateWebhookSecret(user, data));
+
+export const getFormSite = createServerFn()
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => forms.formIdInput.parse(data))
+  .handler(({ data, context: { user } }) => formSite.getFormSite(user, env as never, data.formId));
+
+export const saveFormSite = createServerFn({ method: "POST" })
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => formSite.formSiteInput.parse(data))
+  .handler(({ data, context: { user } }) => formSite.saveFormSite(user, env as never, data));

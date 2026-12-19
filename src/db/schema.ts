@@ -38,6 +38,8 @@ export const forms = sqliteTable(
     notifyEmail: integer("notify_email", { mode: "boolean" })
       .notNull()
       .default(false),
+    /** OpenAnalytics site this form counts in; null uses the organization's. */
+    analyticsSiteId: text("analytics_site_id"),
     createdAt: timestamp("created_at"),
     updatedAt: timestamp("updated_at"),
   },

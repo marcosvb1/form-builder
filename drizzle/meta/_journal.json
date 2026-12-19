@@ -15,6 +15,13 @@
       "when": 1797712591475,
       "tag": "0001_analytics-settings",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797713997804,
+      "tag": "0002_form-analytics-site",
+      "breakpoints": true
     }
   ]
 }

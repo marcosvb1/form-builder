@@ -1,0 +1,1 @@
+ALTER TABLE `forms` ADD `analytics_site_id` text;

@@ -15,15 +15,23 @@ import { errorMessage, formatDate, type FormStatus } from "@/client/forms/shared
 import { TRACKING_FIELDS, fontName, hexColor, hiddenFieldName } from "@/lib/form";
 import {
   getForm,
+  getFormSite,
   getNotifications,
   rotateWebhookSecret,
   saveDefinition,
+  saveFormSite,
   updateNotifications,
   updateSettings,
 } from "@/serverFunctions/forms";
 
 export const Route = createFileRoute("/forms/$formId/settings")({
-  loader: ({ params }) => getNotifications({ data: { formId: params.formId } }).catch(() => null),
+  loader: async ({ params }) => {
+    const [notifications, site] = await Promise.all([
+      getNotifications({ data: { formId: params.formId } }).catch(() => null),
+      getFormSite({ data: { formId: params.formId } }).catch(() => null),
+    ]);
+    return { notifications, site };
+  },
   component: SettingsPage,
 });
 
@@ -59,7 +67,7 @@ function toLocalInput(iso: string | null) {
 
 function SettingsPage() {
   const form = parent.useLoaderData()!;
-  const notifications = Route.useLoaderData();
+  const { notifications, site } = Route.useLoaderData();
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
   const link = `${origin}/f/${form.slug}`;
@@ -93,6 +101,7 @@ function SettingsPage() {
         <StatusCard form={form} />
         <HiddenFieldsCard form={form} link={link} />
         <LookCard form={form} />
+        {site ? <AnalyticsSiteCard form={form} site={site} /> : null}
         {notifications ? <NotificationsCard form={form} notifications={notifications} /> : null}
       </fieldset>
     </>
@@ -237,6 +246,79 @@ function LookCard({ form }: { form: FormData }) {
           ) : null}
         </form>
         {problem ? <p className="mt-2 text-sm text-destructive">{problem}</p> : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+type SiteData = NonNullable<Awaited<ReturnType<typeof getFormSite>>>;
+
+const DEFAULT_SITE = "__default";
+
+function AnalyticsSiteCard({ form, site }: { form: FormData; site: SiteData }) {
+  const action = useAction();
+  const current = site.siteId ?? DEFAULT_SITE;
+  const [choice, setChoice] = useState(current);
+  const [typed, setTyped] = useState(site.siteId ?? "");
+  useEffect(() => {
+    setChoice(current);
+    setTyped(site.siteId ?? "");
+  }, [current, site.siteId]);
+  if (!site.enabled) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>OpenAnalytics site</CardTitle>
+          <CardDescription>
+            Visits and events go to OpenAnalytics once an admin pastes its script in Destinos.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+  const sites = site.sites;
+  const nameOf = (id: string | null | undefined) => sites?.find((s) => s.id === id)?.name ?? id ?? "";
+  const items = [
+    { value: DEFAULT_SITE, label: `Default (${nameOf(site.defaultSiteId) || "organization's site"})` },
+    ...(sites ?? [])
+      .filter((s) => s.id !== site.defaultSiteId)
+      .map((s) => ({ value: s.id, label: s.domain ? `${s.name} · ${s.domain}` : s.name })),
+  ];
+  const save = (siteId: string | null) =>
+    action.run(() => saveFormSite({ data: { formId: form.id, siteId } }), "OpenAnalytics site saved");
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>OpenAnalytics site</CardTitle>
+        <CardDescription>
+          Where this form&apos;s visits, form_start and form_submit are counted, such as its brand&apos;s site. That
+          site must allow this app&apos;s domain.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (sites) void save(choice === DEFAULT_SITE ? null : choice);
+            else void save(typed.trim() || null);
+          }}
+        >
+          {sites ? (
+            <div className="min-w-64 flex-1 space-y-1.5">
+              <Label>Site</Label>
+              <SimpleSelect value={choice} onChange={setChoice} items={items} label="OpenAnalytics site" testId="oa-site" />
+            </div>
+          ) : (
+            <div className="min-w-64 flex-1 space-y-1.5">
+              <Label htmlFor="oa-site-id">Site id (empty uses the default)</Label>
+              <Input id="oa-site-id" value={typed} maxLength={80} placeholder={site.defaultSiteId ?? ""} onChange={(e) => setTyped(e.target.value)} />
+            </div>
+          )}
+          <Button type="submit" variant="outline" pending={action.pending}>
+            Save
+          </Button>
+        </form>
       </CardContent>
     </Card>
   );
