@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { forms, responses } from "@/db/schema";
 import { hiddenValues, type Answers } from "@/lib/form";
+import { scriptFor } from "./analytics";
 import { checkSubmission } from "@/lib/logic";
 import { parseDefinition } from "./forms";
 import { notifyResponse } from "./notify";
@@ -34,7 +35,9 @@ export async function publicForm(slug: string) {
   if (!form || !(await isAccepting(form))) return { open: false as const };
   return {
     open: true as const,
+    id: form.id,
     title: form.title,
+    analytics: await scriptFor(form.orgId),
     onePerBrowser: form.onePerBrowser,
     definition: parseDefinition(form.definition),
   };

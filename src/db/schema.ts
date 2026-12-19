@@ -84,3 +84,15 @@ export const webhookDeliveries = sqliteTable(
   },
   (t) => [index("deliveries_form").on(t.formId, t.createdAt)],
 );
+
+/**
+ * The organization's OpenAnalytics site: its script address
+ * (…/script.js?siteId=…), loaded on every public form page so the visit
+ * (link, referrer, device, place) and the submission are one visitor's.
+ */
+export const analyticsSettings = sqliteTable("analytics_settings", {
+  orgId: text("org_id").primaryKey(),
+  scriptUrl: text("script_url").notNull(),
+  updatedBy: text("updated_by").notNull(),
+  updatedAt: timestamp("updated_at"),
+});

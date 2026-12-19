@@ -17,6 +17,9 @@ export const Route = createFileRoute("/f/$slug/")({
   loader: ({ params }) => getPublicForm({ data: { slug: params.slug } }),
   head: ({ loaderData }) => ({
     meta: [{ title: loaderData?.open ? loaderData.title : "Form closed" }],
+    // The organization's OpenAnalytics site counts the visit (link, referrer,
+    // device, place); the Runner reports form_start and form_submit to it.
+    scripts: loaderData?.open && loaderData.analytics ? [{ src: loaderData.analytics, defer: true }] : [],
   }),
   component: RespondPage,
   // Respondents aren't members: no app sidebar around the router's
@@ -61,6 +64,16 @@ function pageTracking(): Partial<Record<(typeof PAGE_TRACKING_FIELDS)[number], s
   return fields;
 }
 
+/**
+ * Reports a custom event to OpenAnalytics; the deferred script may still be
+ * loading, so it waits for it a little.
+ */
+function trackEvent(name: string, props: Record<string, string | number>, tries = 20) {
+  const api = (window as { openAnalytics?: { track: (n: string, p: object) => void } }).openAnalytics;
+  if (api) api.track(name, props);
+  else if (tries > 0) window.setTimeout(() => trackEvent(name, props, tries - 1), 500);
+}
+
 function RespondPage() {
   const form = Route.useLoaderData();
   const search = Route.useSearch();
@@ -74,6 +87,7 @@ function RespondPage() {
             slug={slug}
             onePerBrowser={form.onePerBrowser}
             hidden={hiddenValues(form.definition, { ...search, ...pageTracking() })}
+            onEvent={form.analytics ? (name, props) => trackEvent(name, { form_id: form.id, ...props }) : undefined}
           />
         ) : (
           <Card>
