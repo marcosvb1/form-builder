@@ -19,7 +19,7 @@ describe("import from an HTML page (Piotnet / WordPress)", () => {
     expect(questions[3]!.choices.map((c) => c.label)).toEqual(["Manhã", "Tarde", "Ainda não sei"]);
     // utm_* are kept on every form already; submitted_at and the like are the plugin's own.
     expect(hiddenFields).toEqual(["origem"]);
-    expect(result.warnings.join(" ")).toContain('origem = "LP Extensivo 2027"');
+    expect(result.definition.fieldValues).toEqual({ origem: { fixed: true, value: "LP Extensivo 2027" } });
     expect(endings[0]!.redirectUrl).toBe("https://passeimed.com.br/confirmacao-2027/");
     expect(welcome.buttonLabel).toBe("Começar");
     expect(result.definition.theme).toEqual({ accent: "#5b3fd9", font: "Montserrat" });
@@ -150,5 +150,25 @@ describe("helpers", () => {
     expect(cleanFont(`"Plus Jakarta Sans", sans-serif !important`)).toBe("Plus Jakarta Sans");
     expect(cleanFont("inherit")).toBe("");
     expect(readTheme(`<meta name="theme-color" content="#123456">`, [])).toEqual({ accent: "#123456", font: "" });
+  });
+});
+
+describe("hidden field values", () => {
+  it("keeps fixed values over the link and defaults when the link has none", async () => {
+    const { hiddenValues } = await import("@/lib/form");
+    const definition = {
+      hiddenFields: ["origem", "campanha", "lead"],
+      fieldValues: {
+        origem: { fixed: true, value: "LP Extensivo 2027" },
+        campanha: { fixed: false, value: "organico" },
+      },
+    };
+    expect(hiddenValues(definition, { origem: "hack", lead: "x", utm_source: "ig" })).toEqual({
+      utm_source: "ig",
+      origem: "LP Extensivo 2027",
+      campanha: "organico",
+      lead: "x",
+    });
+    expect(hiddenValues(definition, { campanha: "black" }).campanha).toBe("black");
   });
 });

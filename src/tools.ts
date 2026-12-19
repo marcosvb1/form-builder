@@ -17,7 +17,7 @@ export const tools = defineTools({
   },
   create_form: {
     description:
-      "Create a form from a full definition (welcome, questions, rules, endings, hiddenFields), owned by the user. Question types: short_text, long_text, email, phone, number, date, multiple_choice, dropdown, yes_no, rating, opinion_scale, statement; ids are 4-24 lowercase letters and digits. It starts as a draft unless open is true. Returns the form id and its public link path.",
+      "Create a form from a full definition (welcome, questions, rules, endings, hiddenFields, fieldValues: {name: {fixed, value}} for a hidden field's fixed value or default, theme: {accent #rrggbb, font}), owned by the user. Question types: short_text, long_text, email, phone, number, date, multiple_choice, dropdown, yes_no, rating, opinion_scale, statement; ids are 4-24 lowercase letters and digits. It starts as a draft unless open is true. Returns the form id and its public link path.",
     risk: "write",
     input: z
       .object({

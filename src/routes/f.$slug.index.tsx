@@ -4,7 +4,7 @@ import { ErrorState, LoadingState } from "@/client/components/blocks";
 import { Card, CardContent } from "@/client/components/ui/card";
 import { Runner } from "@/client/respond/Runner";
 import { ThemeScope } from "@/client/respond/Theme";
-import { PAGE_TRACKING_FIELDS, responseFields } from "@/lib/form";
+import { PAGE_TRACKING_FIELDS, hiddenValues } from "@/lib/form";
 import { getPublicForm } from "@/serverFunctions/respond";
 
 export const Route = createFileRoute("/f/$slug/")({
@@ -73,14 +73,7 @@ function RespondPage() {
             definition={form.definition}
             slug={slug}
             onePerBrowser={form.onePerBrowser}
-            hidden={{
-              ...Object.fromEntries(
-                responseFields(form.definition)
-                  .filter((name) => search[name] !== undefined)
-                  .map((name) => [name, search[name]!]),
-              ),
-              ...pageTracking(),
-            }}
+            hidden={hiddenValues(form.definition, { ...search, ...pageTracking() })}
           />
         ) : (
           <Card>

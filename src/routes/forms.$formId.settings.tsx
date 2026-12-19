@@ -242,22 +242,84 @@ function LookCard({ form }: { form: FormData }) {
   );
 }
 
+function HiddenFieldRow({
+  name,
+  setting,
+  pending,
+  onSave,
+  onRemove,
+}: {
+  name: string;
+  setting: { fixed: boolean; value: string };
+  pending: boolean;
+  onSave: (setting: { fixed: boolean; value: string }) => void;
+  onRemove: () => void;
+}) {
+  const [fixed, setFixed] = useState(setting.fixed);
+  const [value, setValue] = useState(setting.value);
+  const changed = fixed !== setting.fixed || value !== setting.value;
+  return (
+    <form
+      className="flex flex-wrap items-center gap-2 px-3 py-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSave({ fixed, value: value.trim() });
+      }}
+    >
+      <code className="min-w-28 text-sm font-medium">{name}</code>
+      <SimpleSelect
+        label={`Where ${name} comes from`}
+        className="w-40"
+        value={fixed ? "fixed" : "link"}
+        onChange={(next) => setFixed(next === "fixed")}
+        items={[
+          { value: "link", label: "From the link" },
+          { value: "fixed", label: "Fixed value" },
+        ]}
+      />
+      <Input
+        aria-label={`Value of ${name}`}
+        className="min-w-40 flex-1"
+        maxLength={500}
+        placeholder={fixed ? "Value saved on every response" : "Default when the link has none (optional)"}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      {changed ? (
+        <Button type="submit" size="sm" variant="outline" pending={pending} disabled={fixed && !value.trim()}>
+          Save
+        </Button>
+      ) : null}
+      <Button type="button" size="icon-sm" variant="ghost" aria-label={`Remove ${name}`} onClick={onRemove}>
+        <X />
+      </Button>
+    </form>
+  );
+}
+
 function HiddenFieldsCard({ form, link }: { form: FormData; link: string }) {
   const action = useAction();
   const [name, setName] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const fields = form.definition.hiddenFields;
-  const save = (hiddenFields: string[]) =>
+  const values = form.definition.fieldValues;
+  const save = (hiddenFields: string[], fieldValues = values) =>
     action.run(
-      () => saveDefinition({ data: { formId: form.id, definition: { ...form.definition, hiddenFields } } }),
+      () =>
+        saveDefinition({
+          data: { formId: form.id, definition: { ...form.definition, hiddenFields, fieldValues } },
+        }),
       "Hidden fields saved",
     );
-  const example = fields.length ? `${link}?${fields.map((f) => `${f}=xxxxx`).join("&")}` : null;
+  const fromLink = fields.filter((f) => !values[f]?.fixed);
+  const example = fromLink.length ? `${link}?${fromLink.map((f) => `${f}=xxxxx`).join("&")}` : null;
   return (
     <Card>
       <CardHeader>
         <CardTitle>Hidden fields</CardTitle>
-        <CardDescription>Values passed in the link are saved with each response.</CardDescription>
+        <CardDescription>
+          Saved with each response. Each one takes a fixed value, or comes from the link (with an optional default).
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-1.5">
@@ -271,14 +333,25 @@ function HiddenFieldsCard({ form, link }: { form: FormData; link: string }) {
           </div>
         </div>
         {fields.length ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="divide-y divide-border rounded-md border border-border" data-testid="own-hidden-fields">
             {fields.map((field) => (
-              <Badge key={field} variant="secondary" className="gap-1">
-                {field}
-                <button type="button" aria-label={`Remove ${field}`} onClick={() => save(fields.filter((f) => f !== field))}>
-                  <X className="size-3" />
-                </button>
-              </Badge>
+              <HiddenFieldRow
+                key={`${field}:${JSON.stringify(values[field] ?? null)}`}
+                name={field}
+                setting={values[field] ?? { fixed: false, value: "" }}
+                pending={action.pending}
+                onSave={(setting) => {
+                  const next = { ...values };
+                  if (!setting.fixed && !setting.value) delete next[field];
+                  else next[field] = setting;
+                  void save(fields, next);
+                }}
+                onRemove={() => {
+                  const next = { ...values };
+                  delete next[field];
+                  void save(fields.filter((f) => f !== field), next);
+                }}
+              />
             ))}
           </div>
         ) : null}

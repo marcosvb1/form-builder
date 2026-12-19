@@ -145,6 +145,30 @@ export const hiddenFieldName = z
   .string()
   .regex(/^[a-z][a-z0-9_]{0,31}$/, "Lowercase letters, digits and _");
 
+export const fieldValueSchema = z.object({
+  fixed: z.boolean().default(false),
+  value: z.string().max(500).default(""),
+});
+export type FieldValue = z.infer<typeof fieldValueSchema>;
+
+/**
+ * What a response keeps for each tracking and hidden field: a fixed value
+ * always wins over the link; otherwise the link's value, or the default.
+ */
+export function hiddenValues(
+  definition: { hiddenFields: string[]; fieldValues?: Record<string, FieldValue> },
+  fromLink: Record<string, string | undefined>,
+): Record<string, string> {
+  const own = new Set(definition.hiddenFields);
+  const values: Record<string, string> = {};
+  for (const name of responseFields(definition)) {
+    const setting = own.has(name) ? definition.fieldValues?.[name] : undefined;
+    const value = setting?.fixed ? setting.value : fromLink[name] || setting?.value || "";
+    if (value) values[name] = value.slice(0, 500);
+  }
+  return values;
+}
+
 /** A colour as #rrggbb. */
 export const hexColor = z.string().regex(/^#[0-9a-f]{6}$/i, "Use a colour like #5b3fd9");
 /** A font family name, loaded from Google Fonts on the form's page. */
@@ -173,6 +197,8 @@ export const definitionSchema = z
     rules: z.record(z.string(), z.array(ruleSchema).max(20)).default({}),
     endings: z.array(endingSchema).min(1).max(20),
     hiddenFields: z.array(hiddenFieldName).max(20).default([]),
+    /** Per hidden field: a fixed value, or the default when the link has none. */
+    fieldValues: z.record(z.string(), fieldValueSchema).default({}),
     theme: themeSchema.default(NO_THEME),
   })
   .superRefine((definition, issue) => {
@@ -244,6 +270,7 @@ export function blankDefinition(title: string): FormDefinition {
     rules: {},
     endings: [blankEnding()],
     hiddenFields: [],
+    fieldValues: {},
     theme: NO_THEME,
   });
 }

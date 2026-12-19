@@ -190,6 +190,7 @@ function fromHtml(html: string, url: string, sheets: string[], portuguese: boole
 
   const questions: Question[] = [];
   const hiddenFields: string[] = [];
+  const fieldValues: Record<string, { fixed: boolean; value: string }> = {};
   let redirectUrl = "";
   for (const field of best.fields) {
     if (field.type === "submit" || field.type === "button" || field.type === "reset" || field.type === "image")
@@ -201,10 +202,8 @@ function fromHtml(html: string, url: string, sheets: string[], portuguese: boole
         continue;
       if (hiddenFields.includes(hidden) || hiddenFields.length >= 20) continue;
       hiddenFields.push(hidden);
-      if (field.value)
-        warnings.push(
-          `The original always sends ${hidden} = "${field.value.slice(0, 80)}". Here it comes from the link: add ?${hidden}=… to it.`,
-        );
+      // A value written in the page is the same on every submission.
+      if (field.value) fieldValues[hidden] = { fixed: true, value: field.value.slice(0, 500) };
       continue;
     }
     if (field.type === "file") {
@@ -223,7 +222,7 @@ function fromHtml(html: string, url: string, sheets: string[], portuguese: boole
   if (!theme.accent && !theme.font) warnings.push("Couldn't find the form's colours or font; it keeps the app's look.");
   return {
     title,
-    definition: build(title, questions, hiddenFields, redirectUrl, theme, portuguese),
+    definition: { ...build(title, questions, hiddenFields, redirectUrl, theme, portuguese), fieldValues },
     warnings,
     source: "html",
   };

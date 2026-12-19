@@ -2,7 +2,7 @@ import { and, count, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { forms, responses } from "@/db/schema";
-import { responseFields, type Answers } from "@/lib/form";
+import { hiddenValues, type Answers } from "@/lib/form";
 import { checkSubmission } from "@/lib/logic";
 import { parseDefinition } from "./forms";
 import { notifyResponse } from "./notify";
@@ -87,9 +87,7 @@ export async function submitResponse(
   if (Object.keys(checked.errors).length > 0)
     return { status: 422, body: { error: "Some answers need attention", errors: checked.errors } };
 
-  const hidden: Record<string, string> = {};
-  for (const name of responseFields(definition))
-    if (input.hidden[name]) hidden[name] = input.hidden[name];
+  const hidden = hiddenValues(definition, input.hidden);
 
   const id = crypto.randomUUID();
   const submittedAt = new Date().toISOString();
