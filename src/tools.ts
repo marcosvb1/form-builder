@@ -5,6 +5,7 @@ import { z } from "zod";
 import { definitionSchema } from "@/lib/form";
 import { formFor } from "@/server/access";
 import * as forms from "@/server/forms";
+import * as importer from "@/server/importer";
 import * as results from "@/server/results";
 
 export const tools = defineTools({
@@ -41,6 +42,32 @@ export const tools = defineTools({
         });
       const created = await forms.getForm(user, { formId: id });
       return { id, status: created.status, link: `/f/${created.slug}` };
+    },
+  },
+  import_form: {
+    description:
+      "Copy a form from a public web page into a new draft owned by the user: a WordPress/Elementor/Piotnet or any HTML <form>, a Google Form (…/viewform) or a Typeform link. It copies the questions, types, required flags, options, hidden fields, the redirect after submitting, and the closest accent colour and font. Logic and integrations aren't copied; warnings says what was left out. Returns the new form's id, link and warnings.",
+    risk: "write",
+    input: importer.importInput,
+    handler: async (input, { user }) => {
+      let imported: importer.Imported;
+      try {
+        imported = await importer.importFromUrl(input.url);
+      } catch (cause) {
+        if (cause instanceof importer.ImportError) throw new ToolError(cause.message);
+        throw cause;
+      }
+      const { id } = await forms.createForm(user, imported.title, imported.definition);
+      const created = await forms.getForm(user, { formId: id });
+      return {
+        id,
+        title: imported.title,
+        status: created.status,
+        link: `/f/${created.slug}`,
+        questions: imported.definition.questions.map((q) => ({ type: q.type, title: q.title, required: q.required })),
+        theme: imported.definition.theme,
+        warnings: imported.warnings,
+      };
     },
   },
   form_results: {

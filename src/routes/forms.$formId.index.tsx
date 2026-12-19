@@ -26,6 +26,7 @@ import { EndingEditor } from "@/client/builder/EndingEditor";
 import { QuestionEditor } from "@/client/builder/QuestionEditor";
 import { useFormSaver } from "@/client/builder/useFormSaver";
 import { Runner } from "@/client/respond/Runner";
+import { ThemeScope } from "@/client/respond/Theme";
 import {
   QUESTION_TYPES,
   QUESTION_TYPE_LABELS,
@@ -289,7 +290,9 @@ function BuilderPage() {
             <DialogHeader>
               <DialogTitle>Preview</DialogTitle>
             </DialogHeader>
-            <Runner definition={definition} />
+            <ThemeScope theme={definition.theme}>
+              <Runner definition={definition} />
+            </ThemeScope>
           </DialogContent>
         </Dialog>
       ) : null}

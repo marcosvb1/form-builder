@@ -12,7 +12,7 @@ import { Input } from "@/client/components/ui/input";
 import { Label } from "@/client/components/ui/label";
 import { Switch } from "@/client/components/ui/switch";
 import { errorMessage, formatDate, type FormStatus } from "@/client/forms/shared";
-import { TRACKING_FIELDS, hiddenFieldName } from "@/lib/form";
+import { TRACKING_FIELDS, fontName, hexColor, hiddenFieldName } from "@/lib/form";
 import {
   getForm,
   getNotifications,
@@ -92,6 +92,7 @@ function SettingsPage() {
 
         <StatusCard form={form} />
         <HiddenFieldsCard form={form} link={link} />
+        <LookCard form={form} />
         {notifications ? <NotificationsCard form={form} notifications={notifications} /> : null}
       </fieldset>
     </>
@@ -170,6 +171,72 @@ function StatusCard({ form }: { form: FormData }) {
             Save
           </Button>
         </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function LookCard({ form }: { form: FormData }) {
+  const action = useAction();
+  const [accent, setAccent] = useState(form.definition.theme.accent);
+  const [font, setFont] = useState(form.definition.theme.font);
+  const [problem, setProblem] = useState<string | null>(null);
+  useEffect(() => {
+    setAccent(form.definition.theme.accent);
+    setFont(form.definition.theme.font);
+  }, [form.definition.theme.accent, form.definition.theme.font]);
+  const save = (theme: { accent: string; font: string }) => {
+    if (theme.accent && !hexColor.safeParse(theme.accent).success) return setProblem("Use a colour like #5b3fd9");
+    if (!fontName.safeParse(theme.font).success) return setProblem("Font: letters, digits and spaces only");
+    setProblem(null);
+    void action.run(
+      () => saveDefinition({ data: { formId: form.id, definition: { ...form.definition, theme } } }),
+      "Look saved",
+    );
+  };
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Look</CardTitle>
+        <CardDescription>
+          The accent colour and font of the public page. Empty keeps the app&apos;s own.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            save({ accent: accent.trim().toLowerCase(), font: font.trim() });
+          }}
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="theme-accent">Accent colour</Label>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                aria-label="Pick the accent colour"
+                className="size-9 cursor-pointer rounded-md border border-border bg-transparent"
+                value={accent || "#4a5fc1"}
+                onChange={(e) => setAccent(e.target.value)}
+              />
+              <Input id="theme-accent" className="w-28" placeholder="#5b3fd9" value={accent} maxLength={7} onChange={(e) => setAccent(e.target.value)} />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="theme-font">Font (Google Fonts)</Label>
+            <Input id="theme-font" className="w-48" placeholder="Montserrat" value={font} maxLength={40} onChange={(e) => setFont(e.target.value)} />
+          </div>
+          <Button type="submit" variant="outline" pending={action.pending}>
+            Save
+          </Button>
+          {accent || font ? (
+            <Button type="button" variant="ghost" onClick={() => save({ accent: "", font: "" })}>
+              Reset
+            </Button>
+          ) : null}
+        </form>
+        {problem ? <p className="mt-2 text-sm text-destructive">{problem}</p> : null}
       </CardContent>
     </Card>
   );

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { Copy, Pencil, Plus, Sparkles, Trash2, User, Users } from "lucide-react";
+import { Copy, Link2, Pencil, Plus, Sparkles, Trash2, User, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/client/components/AppShell";
@@ -29,6 +29,7 @@ import {
   createForm,
   deleteForm,
   draftForm,
+  importForm,
   duplicateForm,
   getFormsPage,
   renameForm,
@@ -47,6 +48,7 @@ export const Route = createFileRoute("/")({
 type Dialog =
   | { kind: "new" }
   | { kind: "draft" }
+  | { kind: "import" }
   | { kind: "rename"; id: string; title: string }
   | { kind: "delete"; id: string; title: string };
 
@@ -87,6 +89,9 @@ function FormsPage() {
                 <Sparkles /> Draft with AI
               </Button>
             ) : null}
+            <Button variant="outline" onClick={() => setDialog({ kind: "import" })} data-testid="import-form">
+              <Link2 /> Import from URL
+            </Button>
             <Button onClick={() => setDialog({ kind: "new" })} data-testid="new-form">
               <Plus /> New form
             </Button>
@@ -225,6 +230,21 @@ function FormsPage() {
           }
         />
       ) : null}
+      {dialog?.kind === "import" ? (
+        <ImportDialog
+          pending={pending}
+          error={error}
+          onClose={() => setDialog(null)}
+          onSubmit={(url) =>
+            run(async () => {
+              const created = await importForm({ data: { url } });
+              toast.success(`Imported ${created.questions} questions as a draft`);
+              for (const warning of created.warnings) toast.warning(warning, { duration: 12_000 });
+              await open(created.id);
+            })
+          }
+        />
+      ) : null}
       {dialog?.kind === "delete" ? (
         <ConfirmDialog
           title={`Delete “${dialog.title}”?`}
@@ -325,6 +345,56 @@ function DraftDialog({
           placeholder="A sign-up form for a weekend pottery class, with skill level and dietary needs"
           onChange={(e) => setPrompt(e.target.value)}
         />
+        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      </form>
+    </FormDialog>
+  );
+}
+
+function ImportDialog({
+  pending,
+  error,
+  onClose,
+  onSubmit,
+}: {
+  pending: boolean;
+  error: string | null;
+  onClose: () => void;
+  onSubmit: (url: string) => void;
+}) {
+  const [url, setUrl] = useState("");
+  return (
+    <FormDialog
+      title="Import a form from a link"
+      onClose={onClose}
+      actions={
+        <Button type="submit" form="import-form" pending={pending} data-testid="import-submit">
+          Import
+        </Button>
+      }
+    >
+      <form
+        id="import-form"
+        className="space-y-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (url.trim()) onSubmit(url.trim());
+        }}
+      >
+        <Label htmlFor="import-url">Page with the form</Label>
+        <Input
+          id="import-url"
+          autoFocus
+          type="url"
+          value={url}
+          maxLength={2000}
+          placeholder="https://yoursite.com/contact"
+          onChange={(e) => setUrl(e.target.value)}
+        />
+        <p className="text-sm text-muted-foreground">
+          A WordPress or any web page with a form, a Google Form or a Typeform. It copies the questions,
+          options, hidden fields, colour and font into a new draft; logic and integrations aren&apos;t copied.
+        </p>
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </form>
     </FormDialog>

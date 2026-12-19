@@ -145,6 +145,22 @@ export const hiddenFieldName = z
   .string()
   .regex(/^[a-z][a-z0-9_]{0,31}$/, "Lowercase letters, digits and _");
 
+/** A colour as #rrggbb. */
+export const hexColor = z.string().regex(/^#[0-9a-f]{6}$/i, "Use a colour like #5b3fd9");
+/** A font family name, loaded from Google Fonts on the form's page. */
+export const fontName = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9 ]{0,40}$/, "Letters, digits and spaces only");
+
+/** The look of the form's public page; empty values keep the app's own. */
+export const themeSchema = z.object({
+  accent: z.union([z.literal(""), hexColor]).default(""),
+  font: fontName.default(""),
+});
+export type FormTheme = z.infer<typeof themeSchema>;
+const NO_THEME: FormTheme = { accent: "", font: "" };
+
 export const definitionSchema = z
   .object({
     welcome: z.object({
@@ -157,6 +173,7 @@ export const definitionSchema = z
     rules: z.record(z.string(), z.array(ruleSchema).max(20)).default({}),
     endings: z.array(endingSchema).min(1).max(20),
     hiddenFields: z.array(hiddenFieldName).max(20).default([]),
+    theme: themeSchema.default(NO_THEME),
   })
   .superRefine((definition, issue) => {
     const ids = new Set<string>();
@@ -227,6 +244,7 @@ export function blankDefinition(title: string): FormDefinition {
     rules: {},
     endings: [blankEnding()],
     hiddenFields: [],
+    theme: NO_THEME,
   });
 }
 

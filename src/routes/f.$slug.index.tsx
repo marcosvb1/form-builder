@@ -3,6 +3,7 @@ import { createFileRoute, useRouter, type ErrorComponentProps } from "@tanstack/
 import { ErrorState, LoadingState } from "@/client/components/blocks";
 import { Card, CardContent } from "@/client/components/ui/card";
 import { Runner } from "@/client/respond/Runner";
+import { ThemeScope } from "@/client/respond/Theme";
 import { PAGE_TRACKING_FIELDS, responseFields } from "@/lib/form";
 import { getPublicForm } from "@/serverFunctions/respond";
 
@@ -66,6 +67,7 @@ function RespondPage() {
   const { slug } = Route.useParams();
   return (
     <PublicPage>
+      <ThemeScope theme={form.definition?.theme}>
         {form.open ? (
           <Runner
             definition={form.definition}
@@ -89,6 +91,7 @@ function RespondPage() {
             </CardContent>
           </Card>
         )}
+      </ThemeScope>
     </PublicPage>
   );
 }
