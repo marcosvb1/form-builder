@@ -37,7 +37,7 @@ export default defineEveryApp({
       secrets: [
         {
           name: "OPENANALYTICS_READ_KEY",
-          how: "The same value as OpenAnalytics' READ_API_KEY (pnpm everyapp secret set READ_API_KEY --app analytics).",
+          how: "The same value as the Data Connector's READ_API_KEY: reads go through data-connector.<gateway host>/api/openanalytics.",
         },
       ],
     },

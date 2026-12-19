@@ -26,7 +26,7 @@ export async function getFormSite(user: Viewer, env: ReadEnv, formId: string) {
     enabled: true as const,
     siteId: form.analyticsSiteId,
     defaultSiteId,
-    sites: await listSites(env, orgScript),
+    sites: await listSites(env),
   };
 }
 
@@ -38,7 +38,7 @@ export async function saveFormSite(user: Viewer, env: ReadEnv, input: z.infer<ty
     const orgScript = await scriptFor(form.orgId);
     if (orgScript && siteId === new URL(orgScript).searchParams.get("siteId")) siteId = null;
     else if (orgScript) {
-      const sites = await listSites(env, orgScript);
+      const sites = await listSites(env);
       if (sites && !sites.some((site) => site.id === siteId)) throw new Error("That site isn't in OpenAnalytics");
     }
   }

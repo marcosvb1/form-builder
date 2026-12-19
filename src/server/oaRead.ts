@@ -1,11 +1,21 @@
 // A form's visits and events, read from the organization's OpenAnalytics site
 // (the Form Builder keeps no counter of its own): the public page loads the
 // site's script, and the Runner reports form_start and form_submit with the
-// form's id. Read with OpenAnalytics' read key (`/api/read`, x-read-key).
+// form's id. Apps can't call one another's hosts, so the reads go through the
+// Data Connector (data-connector.<gateway host>/api/openanalytics), which
+// answers OpenAnalytics' `/api/read` with the Data Connector's key.
+import { gatewayUrl } from "@every-app/sdk/server";
 import { scriptForForm } from "./analytics";
 
 export interface ReadEnv {
+  GATEWAY_URL?: string;
   OPENANALYTICS_READ_KEY?: string;
+}
+
+/** Where reads go: the Data Connector beside this app, on the Gateway's host. */
+export function readBase(env: ReadEnv): string {
+  const gateway = new URL(gatewayUrl(env));
+  return `${gateway.protocol}//data-connector.${gateway.host}/api/openanalytics`;
 }
 
 interface RankRow {
@@ -32,15 +42,18 @@ const TIME_ZONE = "America/Sao_Paulo";
 
 class ReadError extends Error {}
 
-async function read(origin: string, key: string, path: string, params: Record<string, string>) {
-  const url = new URL(`/api/read/${path}`, origin);
+async function read(base: string, key: string, path: string, params: Record<string, string>) {
+  const url = new URL(`${base}/api/read/${path}`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
   const response = await fetch(url, {
     headers: { "x-read-key": key, accept: "application/json" },
     signal: AbortSignal.timeout(10_000),
   });
-  if (response.status === 401) throw new ReadError("OpenAnalytics refused the read key (OPENANALYTICS_READ_KEY).");
-  if (!response.ok) throw new ReadError(`OpenAnalytics answered ${response.status} reading ${path}.`);
+  if (response.status === 401) throw new ReadError("The Data Connector refused the read key (OPENANALYTICS_READ_KEY).");
+  if (!response.ok) {
+    const said = ((await response.json().catch(() => null)) as { error?: string } | null)?.error;
+    throw new ReadError(said ?? `The Data Connector answered ${response.status} reading ${path}.`);
+  }
   return (await response.json()) as { data?: unknown };
 }
 
@@ -95,11 +108,12 @@ export async function formAnalytics(
   };
   const onPage = `page.path eq "/f/${form.slug}"`;
   try {
+    const base = readBase(env);
     const [overview, events, sources, devices] = await Promise.all([
-      read(url.origin, key, "overview", { ...common, filter: onPage }),
-      read(url.origin, key, "event-types", { ...common, filter: `property("form_id") eq "${form.id}"` }),
-      read(url.origin, key, "overview-source-channel", { ...common, filter: onPage, limit: "8" }),
-      read(url.origin, key, "overview-client-device-type", { ...common, filter: onPage, limit: "5" }),
+      read(base, key, "overview", { ...common, filter: onPage }),
+      read(base, key, "event-types", { ...common, filter: `property("form_id") eq "${form.id}"` }),
+      read(base, key, "overview-source-channel", { ...common, filter: onPage, limit: "8" }),
+      read(base, key, "overview-client-device-type", { ...common, filter: onPage, limit: "5" }),
     ]);
     const metrics = (overview.data ?? {}) as { views?: number; visitors?: number };
     return {
@@ -127,11 +141,11 @@ interface OaSite {
 }
 
 /** The OpenAnalytics sites the read key sees, or null when they can't be read. */
-export async function listSites(env: ReadEnv, orgScript: string): Promise<OaSite[] | null> {
+export async function listSites(env: ReadEnv): Promise<OaSite[] | null> {
   const key = env.OPENANALYTICS_READ_KEY?.trim();
   if (!key) return null;
   try {
-    const answer = await read(new URL(orgScript).origin, key, "sites", {});
+    const answer = await read(readBase(env), key, "sites", {});
     return itemsOf(answer)
       .filter((item) => typeof item.id === "string")
       .map((item) => ({ id: String(item.id), name: String(item.name ?? item.id), domain: String(item.domain ?? "") }));
