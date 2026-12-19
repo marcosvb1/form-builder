@@ -34,10 +34,10 @@ export async function saveFormSite(user: Viewer, env: ReadEnv, input: z.infer<ty
   const form = await requireForm(user, input.formId, "write");
   let siteId = input.siteId;
   if (siteId) {
+    // Without the organization's script yet, the choice is kept and used once it's on.
     const orgScript = await scriptFor(form.orgId);
-    if (!orgScript) throw new Error("Turn OpenAnalytics on in Destinos first");
-    if (siteId === new URL(orgScript).searchParams.get("siteId")) siteId = null;
-    else {
+    if (orgScript && siteId === new URL(orgScript).searchParams.get("siteId")) siteId = null;
+    else if (orgScript) {
       const sites = await listSites(env, orgScript);
       if (sites && !sites.some((site) => site.id === siteId)) throw new Error("That site isn't in OpenAnalytics");
     }
