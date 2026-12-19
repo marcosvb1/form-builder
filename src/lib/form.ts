@@ -7,6 +7,7 @@ export const QUESTION_TYPES = [
   "short_text",
   "long_text",
   "email",
+  "phone",
   "number",
   "date",
   "multiple_choice",
@@ -22,6 +23,7 @@ export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
   short_text: "Short text",
   long_text: "Long text",
   email: "Email",
+  phone: "Phone / WhatsApp",
   number: "Number",
   date: "Date",
   multiple_choice: "Multiple choice",
@@ -112,9 +114,74 @@ export const endingSchema = z.object({
 });
 export type Ending = z.infer<typeof endingSchema>;
 
+/**
+ * What every response keeps without setup, besides the form's own fields:
+ * the page's address without its query (`url`) and every parameter of the
+ * link (utm_*, gclid, fbclid, lc_link…), each under its own name. The rest
+ * of the visit (referrer, device, place) is OpenAnalytics' to measure.
+ */
+const URL_FIELD = "url";
+/** Link parameters shown as examples and suggested in Recall. */
+export const TRACKING_FIELDS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"] as const;
+const PARAM_NAME = /^[a-z][a-z0-9_]{0,39}$/;
+const MAX_PARAMS = 40;
+
+/** The url field, the UTMs, then the form's own hidden fields: for Recall. */
+export function responseFields(definition: { hiddenFields: string[] }): string[] {
+  const known: string[] = [URL_FIELD, ...TRACKING_FIELDS];
+  return [...known, ...definition.hiddenFields.filter((name) => !known.includes(name))];
+}
+
 export const hiddenFieldName = z
   .string()
   .regex(/^[a-z][a-z0-9_]{0,31}$/, "Lowercase letters, digits and _");
+
+const fieldValueSchema = z.object({
+  fixed: z.boolean().default(false),
+  value: z.string().max(500).default(""),
+});
+export type FieldValue = z.infer<typeof fieldValueSchema>;
+
+/**
+ * What a response keeps: every link parameter (lowercased names, at most 40),
+ * `url`, and the form's own hidden fields, where a fixed value always wins
+ * over the link and a default fills in when the link has none.
+ */
+export function hiddenValues(
+  definition: { hiddenFields: string[]; fieldValues?: Record<string, FieldValue> },
+  fromLink: Record<string, string | undefined>,
+): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const [raw, value] of Object.entries(fromLink)) {
+    const name = raw.toLowerCase();
+    if (!value || !PARAM_NAME.test(name) || name in values) continue;
+    if (Object.keys(values).length >= MAX_PARAMS) break;
+    values[name] = String(value).slice(0, 500);
+  }
+  for (const name of definition.hiddenFields) {
+    const setting = definition.fieldValues?.[name];
+    const value = setting?.fixed ? setting.value : values[name] || setting?.value || "";
+    if (value) values[name] = value.slice(0, 500);
+    else delete values[name];
+  }
+  return values;
+}
+
+/** A colour as #rrggbb. */
+export const hexColor = z.string().regex(/^#[0-9a-f]{6}$/i, "Use a colour like #5b3fd9");
+/** A font family name, loaded from Google Fonts on the form's page. */
+export const fontName = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9 ]{0,40}$/, "Letters, digits and spaces only");
+
+/** The look of the form's public page; empty values keep the app's own. */
+export const themeSchema = z.object({
+  accent: z.union([z.literal(""), hexColor]).default(""),
+  font: fontName.default(""),
+});
+export type FormTheme = z.infer<typeof themeSchema>;
+const NO_THEME: FormTheme = { accent: "", font: "" };
 
 export const definitionSchema = z
   .object({
@@ -128,6 +195,9 @@ export const definitionSchema = z
     rules: z.record(z.string(), z.array(ruleSchema).max(20)).default({}),
     endings: z.array(endingSchema).min(1).max(20),
     hiddenFields: z.array(hiddenFieldName).max(20).default([]),
+    /** Per hidden field: a fixed value, or the default when the link has none. */
+    fieldValues: z.record(z.string(), fieldValueSchema).default({}),
+    theme: themeSchema.default(NO_THEME),
   })
   .superRefine((definition, issue) => {
     const ids = new Set<string>();
@@ -198,6 +268,8 @@ export function blankDefinition(title: string): FormDefinition {
     rules: {},
     endings: [blankEnding()],
     hiddenFields: [],
+    fieldValues: {},
+    theme: NO_THEME,
   });
 }
 

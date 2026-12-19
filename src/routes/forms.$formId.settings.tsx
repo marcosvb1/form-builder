@@ -3,7 +3,6 @@ import { ExternalLink, Plus, RefreshCw, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CopyButton } from "@/client/components/CopyButton";
-import { PageHeader } from "@/client/components/PageHeader";
 import { SimpleSelect } from "@/client/components/SimpleSelect";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Badge } from "@/client/components/ui/badge";
@@ -13,7 +12,7 @@ import { Input } from "@/client/components/ui/input";
 import { Label } from "@/client/components/ui/label";
 import { Switch } from "@/client/components/ui/switch";
 import { errorMessage, formatDate, type FormStatus } from "@/client/forms/shared";
-import { hiddenFieldName } from "@/lib/form";
+import { TRACKING_FIELDS, fontName, hexColor, hiddenFieldName } from "@/lib/form";
 import {
   getForm,
   getNotifications,
@@ -67,7 +66,6 @@ function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Share & settings" description={form.title} />
       {!form.canEdit ? (
         <Alert>
           <AlertDescription>This form belongs to another member. You can look but not change it.</AlertDescription>
@@ -94,6 +92,7 @@ function SettingsPage() {
 
         <StatusCard form={form} />
         <HiddenFieldsCard form={form} link={link} />
+        <LookCard form={form} />
         {notifications ? <NotificationsCard form={form} notifications={notifications} /> : null}
       </fieldset>
     </>
@@ -177,33 +176,185 @@ function StatusCard({ form }: { form: FormData }) {
   );
 }
 
+function LookCard({ form }: { form: FormData }) {
+  const action = useAction();
+  const [accent, setAccent] = useState(form.definition.theme.accent);
+  const [font, setFont] = useState(form.definition.theme.font);
+  const [problem, setProblem] = useState<string | null>(null);
+  useEffect(() => {
+    setAccent(form.definition.theme.accent);
+    setFont(form.definition.theme.font);
+  }, [form.definition.theme.accent, form.definition.theme.font]);
+  const save = (theme: { accent: string; font: string }) => {
+    if (theme.accent && !hexColor.safeParse(theme.accent).success) return setProblem("Use a colour like #5b3fd9");
+    if (!fontName.safeParse(theme.font).success) return setProblem("Font: letters, digits and spaces only");
+    setProblem(null);
+    void action.run(
+      () => saveDefinition({ data: { formId: form.id, definition: { ...form.definition, theme } } }),
+      "Look saved",
+    );
+  };
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Look</CardTitle>
+        <CardDescription>
+          The accent colour and font of the public page. Empty keeps the app&apos;s own.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            save({ accent: accent.trim().toLowerCase(), font: font.trim() });
+          }}
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="theme-accent">Accent colour</Label>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                aria-label="Pick the accent colour"
+                className="size-9 cursor-pointer rounded-md border border-border bg-transparent"
+                value={accent || "#4a5fc1"}
+                onChange={(e) => setAccent(e.target.value)}
+              />
+              <Input id="theme-accent" className="w-28" placeholder="#5b3fd9" value={accent} maxLength={7} onChange={(e) => setAccent(e.target.value)} />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="theme-font">Font (Google Fonts)</Label>
+            <Input id="theme-font" className="w-48" placeholder="Montserrat" value={font} maxLength={40} onChange={(e) => setFont(e.target.value)} />
+          </div>
+          <Button type="submit" variant="outline" pending={action.pending}>
+            Save
+          </Button>
+          {accent || font ? (
+            <Button type="button" variant="ghost" onClick={() => save({ accent: "", font: "" })}>
+              Reset
+            </Button>
+          ) : null}
+        </form>
+        {problem ? <p className="mt-2 text-sm text-destructive">{problem}</p> : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function HiddenFieldRow({
+  name,
+  setting,
+  pending,
+  onSave,
+  onRemove,
+}: {
+  name: string;
+  setting: { fixed: boolean; value: string };
+  pending: boolean;
+  onSave: (setting: { fixed: boolean; value: string }) => void;
+  onRemove: () => void;
+}) {
+  const [fixed, setFixed] = useState(setting.fixed);
+  const [value, setValue] = useState(setting.value);
+  const changed = fixed !== setting.fixed || value !== setting.value;
+  return (
+    <form
+      className="flex flex-wrap items-center gap-2 px-3 py-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSave({ fixed, value: value.trim() });
+      }}
+    >
+      <code className="min-w-28 text-sm font-medium">{name}</code>
+      <SimpleSelect
+        label={`Where ${name} comes from`}
+        className="w-40"
+        value={fixed ? "fixed" : "link"}
+        onChange={(next) => setFixed(next === "fixed")}
+        items={[
+          { value: "link", label: "From the link" },
+          { value: "fixed", label: "Fixed value" },
+        ]}
+      />
+      <Input
+        aria-label={`Value of ${name}`}
+        className="min-w-40 flex-1"
+        maxLength={500}
+        placeholder={fixed ? "Value saved on every response" : "Default when the link has none (optional)"}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      {changed ? (
+        <Button type="submit" size="sm" variant="outline" pending={pending} disabled={fixed && !value.trim()}>
+          Save
+        </Button>
+      ) : null}
+      <Button type="button" size="icon-sm" variant="ghost" aria-label={`Remove ${name}`} onClick={onRemove}>
+        <X />
+      </Button>
+    </form>
+  );
+}
+
 function HiddenFieldsCard({ form, link }: { form: FormData; link: string }) {
   const action = useAction();
   const [name, setName] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const fields = form.definition.hiddenFields;
-  const save = (hiddenFields: string[]) =>
+  const values = form.definition.fieldValues;
+  const save = (hiddenFields: string[], fieldValues = values) =>
     action.run(
-      () => saveDefinition({ data: { formId: form.id, definition: { ...form.definition, hiddenFields } } }),
+      () =>
+        saveDefinition({
+          data: { formId: form.id, definition: { ...form.definition, hiddenFields, fieldValues } },
+        }),
       "Hidden fields saved",
     );
-  const example = fields.length ? `${link}?${fields.map((f) => `${f}=xxxxx`).join("&")}` : null;
+  const fromLink = fields.filter((f) => !values[f]?.fixed);
+  const example = fromLink.length ? `${link}?${fromLink.map((f) => `${f}=xxxxx`).join("&")}` : null;
   return (
     <Card>
       <CardHeader>
         <CardTitle>Hidden fields</CardTitle>
-        <CardDescription>Values passed in the link are saved with each response.</CardDescription>
+        <CardDescription>
+          Your own fields, saved with each response: a fixed value, or the link&apos;s parameter of that name with an optional default.
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        {fields.length ? (
-          <div className="flex flex-wrap gap-2">
-            {fields.map((field) => (
-              <Badge key={field} variant="secondary" className="gap-1">
+        <div className="space-y-1.5">
+          <p className="text-sm text-muted-foreground">
+            Kept on every response, no setup needed: the page&apos;s <code>url</code> and every parameter of the link,
+            under its own name. Visits, referrer and device are measured in OpenAnalytics.
+          </p>
+          <div className="flex flex-wrap gap-1.5" data-testid="tracking-fields">
+            {["url", ...TRACKING_FIELDS, "gclid", "fbclid", "lc_link", "…"].map((field) => (
+              <Badge key={field} variant="outline">
                 {field}
-                <button type="button" aria-label={`Remove ${field}`} onClick={() => save(fields.filter((f) => f !== field))}>
-                  <X className="size-3" />
-                </button>
               </Badge>
+            ))}
+          </div>
+        </div>
+        {fields.length ? (
+          <div className="divide-y divide-border rounded-md border border-border" data-testid="own-hidden-fields">
+            {fields.map((field) => (
+              <HiddenFieldRow
+                key={`${field}:${JSON.stringify(values[field] ?? null)}`}
+                name={field}
+                setting={values[field] ?? { fixed: false, value: "" }}
+                pending={action.pending}
+                onSave={(setting) => {
+                  const next = { ...values };
+                  if (!setting.fixed && !setting.value) delete next[field];
+                  else next[field] = setting;
+                  void save(fields, next);
+                }}
+                onRemove={() => {
+                  const next = { ...values };
+                  delete next[field];
+                  void save(fields.filter((f) => f !== field), next);
+                }}
+              />
             ))}
           </div>
         ) : null}

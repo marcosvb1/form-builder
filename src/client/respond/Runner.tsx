@@ -27,12 +27,15 @@ export function Runner({
   slug,
   hidden = {},
   onePerBrowser = false,
+  onEvent,
 }: {
   definition: FormDefinition;
   /** Absent in the builder's preview, which saves nothing. */
   slug?: string;
   hidden?: Record<string, string>;
   onePerBrowser?: boolean;
+  /** form_start when the first question shows, form_submit once saved. */
+  onEvent?: (name: "form_start" | "form_submit", props: Record<string, string | number>) => void;
 }) {
   const live = slug !== undefined;
   const first: Screen = definition.welcome.enabled
@@ -51,9 +54,8 @@ export function Runner({
     if (!live) return;
     if (onePerBrowser && localStorage.getItem(doneKey(slug))) {
       setScreen({ kind: "closed", message: "You already responded to this form." });
-      return;
     }
-    void fetch(`/f/${slug}/view`, { method: "POST" }).catch(() => undefined);
+    // Visits are OpenAnalytics' to count (the page loads its script).
   }, [live, slug, onePerBrowser]);
 
   const score = useMemo(() => walk(definition, answers).score, [definition, answers]);
@@ -80,6 +82,7 @@ export function Runner({
           }),
         });
         const body = (await answer.json().catch(() => ({}))) as {
+          id?: string;
           endingId?: string | null;
           score?: number;
           error?: string;
@@ -88,8 +91,15 @@ export function Runner({
         if (answer.status === 201) {
           if (onePerBrowser) localStorage.setItem(doneKey(slug), "1");
           const ending = definition.endings.find((e) => e.id === body.endingId);
+          onEvent?.("form_submit", {
+            response_id: body.id ?? "",
+            score: body.score ?? 0,
+            ...(ending ? { ending: ending.title.slice(0, 120) } : {}),
+          });
           if (ending?.redirectUrl) {
-            window.location.assign(ending.redirectUrl);
+            // A moment for the event to leave before the page does.
+            const target = ending.redirectUrl;
+            window.setTimeout(() => window.location.assign(target), onEvent ? 400 : 0);
             return;
           }
           setScreen({ kind: "ending", endingId: body.endingId ?? null, score: body.score ?? 0 });
@@ -112,8 +122,15 @@ export function Runner({
         setSubmitting(false);
       }
     },
-    [live, slug, definition, answers, hidden, onePerBrowser],
+    [live, slug, definition, answers, hidden, onePerBrowser, onEvent],
   );
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (!live || started.current || screen.kind !== "question") return;
+    started.current = true;
+    onEvent?.("form_start", {});
+  }, [live, screen.kind, onEvent]);
 
   const next = useCallback(() => {
     if (submitting) return;
@@ -326,6 +343,20 @@ function AnswerInput({
       return <Input id={id} autoFocus value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} />;
     case "email":
       return <Input id={id} autoFocus type="email" value={text} onChange={(e) => setText(e.target.value)} />;
+    case "phone":
+      return (
+        <Input
+          id={id}
+          autoFocus
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="(79) 99999-9999"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={30}
+        />
+      );
     case "date":
       return <Input id={id} autoFocus type="date" value={text} onChange={(e) => setText(e.target.value)} />;
     case "long_text":

@@ -9,12 +9,11 @@ export default defineEveryApp({
   resources: {
     d1: ["DB"],
   },
-  // Respondents are usually not members: the form page, its view counter
-  // and its submit endpoint are open, plus the built assets the page loads.
+  // Respondents are usually not members: the form page and its submit
+  // endpoint are open, plus the built assets the page loads.
   // Each checks the form is open itself (src/server/respond.ts).
   public: [
     { path: "/f/:slug", methods: ["GET"] },
-    { path: "/f/:slug/view", methods: ["POST"] },
     { path: "/f/:slug/submit", methods: ["POST"] },
   ],
   publicAssets: ["/assets/**", "/icon.svg"],
@@ -32,6 +31,16 @@ export default defineEveryApp({
     },
   },
   features: {
+    openanalytics: {
+      name: "Visits from OpenAnalytics",
+      why: "Shows each form's visitors, starts, sources and devices on its Results, read from the organization's OpenAnalytics site.",
+      secrets: [
+        {
+          name: "OPENANALYTICS_READ_KEY",
+          how: "The same value as OpenAnalytics' READ_API_KEY (pnpm everyapp secret set READ_API_KEY --app analytics).",
+        },
+      ],
+    },
     drafting: {
       name: "AI drafting",
       why: "Drafts a new form from a description.",

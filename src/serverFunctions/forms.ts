@@ -5,6 +5,7 @@ import { ensureUserMiddleware } from "@every-app/sdk/tanstack-start";
 import { formFor, rememberUser } from "@/server/access";
 import * as ai from "@/server/ai";
 import * as forms from "@/server/forms";
+import * as importer from "@/server/importer";
 
 // Each runs behind ensureUserMiddleware: `context.user` is the member the
 // Gateway signed in, and every query checks what they may do with the form.
@@ -33,6 +34,17 @@ export const draftForm = createServerFn({ method: "POST" })
     await rememberUser(user);
     const draft = await ai.draftDefinition(env, data.prompt);
     return forms.createForm(user, draft.title, draft.definition);
+  });
+
+/** Copies a form from another page into a new draft of this member's. */
+export const importForm = createServerFn({ method: "POST" })
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => importer.importInput.parse(data))
+  .handler(async ({ data, context: { user } }) => {
+    await rememberUser(user);
+    const imported = await importer.importFromUrl(data.url);
+    const { id } = await forms.createForm(user, imported.title, imported.definition);
+    return { id, warnings: imported.warnings, questions: imported.definition.questions.length };
   });
 
 export const renameForm = createServerFn({ method: "POST" })
