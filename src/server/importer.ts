@@ -150,6 +150,9 @@ type Field = {
   options: { value: string; label: string }[];
 };
 
+/** Link parameters every response keeps anyway. */
+const LINK_PARAMS = new Set([...TRACKING_FIELDS, "gclid", "fbclid", "ref"]);
+
 const SYSTEM_FIELDS = new Set([
   "post_id",
   "form_id",
@@ -198,7 +201,7 @@ function fromHtml(html: string, url: string, sheets: string[], portuguese: boole
     if (field.type === "hidden") {
       if (field.name === "redirect" && /^https?:\/\//i.test(field.value)) redirectUrl = field.value;
       const hidden = hiddenName(field.name);
-      if (!hidden || SYSTEM_FIELDS.has(hidden) || (TRACKING_FIELDS as readonly string[]).includes(hidden))
+      if (!hidden || SYSTEM_FIELDS.has(hidden) || LINK_PARAMS.has(hidden))
         continue;
       if (hiddenFields.includes(hidden) || hiddenFields.length >= 20) continue;
       hiddenFields.push(hidden);
@@ -616,7 +619,7 @@ function fromTypeform(html: string, portuguese: boolean): Imported | null {
   };
   const hidden = (form.hidden ?? [])
     .map((name) => hiddenName(name))
-    .filter((name): name is string => !!name && !(TRACKING_FIELDS as readonly string[]).includes(name))
+    .filter((name): name is string => !!name && !LINK_PARAMS.has(name))
     .slice(0, 20);
   const redirect = form.thankyou_screens?.find((s) => s.properties?.redirect_url)?.properties?.redirect_url ?? "";
   const definition = build(title, questions, hidden, /^https?:\/\//.test(redirect) ? redirect : "", theme, portuguese);

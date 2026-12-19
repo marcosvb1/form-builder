@@ -4,7 +4,7 @@ import { ErrorState, LoadingState } from "@/client/components/blocks";
 import { Card, CardContent } from "@/client/components/ui/card";
 import { Runner } from "@/client/respond/Runner";
 import { ThemeScope } from "@/client/respond/Theme";
-import { PAGE_TRACKING_FIELDS, hiddenValues } from "@/lib/form";
+import { hiddenValues } from "@/lib/form";
 import { getPublicForm } from "@/serverFunctions/respond";
 
 export const Route = createFileRoute("/f/$slug/")({
@@ -52,16 +52,10 @@ function PublicError({ error }: ErrorComponentProps) {
   );
 }
 
-/**
- * Where the respondent came from and the page they landed on, read in the
- * browser (empty while rendering on the server). A link's own ?referrer=
- * loses to the real one.
- */
-function pageTracking(): Partial<Record<(typeof PAGE_TRACKING_FIELDS)[number], string>> {
+/** The page's address without its query; empty while rendering on the server. */
+function pageUrl(): Record<string, string> {
   if (typeof window === "undefined") return {};
-  const fields: Record<string, string> = { landing_page: window.location.href.slice(0, 500) };
-  if (document.referrer) fields.referrer = document.referrer.slice(0, 500);
-  return fields;
+  return { url: `${window.location.origin}${window.location.pathname}`.slice(0, 500) };
 }
 
 /**
@@ -86,7 +80,7 @@ function RespondPage() {
             definition={form.definition}
             slug={slug}
             onePerBrowser={form.onePerBrowser}
-            hidden={hiddenValues(form.definition, { ...search, ...pageTracking() })}
+            hidden={hiddenValues(form.definition, { ...search, ...pageUrl() })}
             onEvent={form.analytics ? (name, props) => trackEvent(name, { form_id: form.id, ...props }) : undefined}
           />
         ) : (

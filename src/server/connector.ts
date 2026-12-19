@@ -65,7 +65,11 @@ export function responseEvent(form: EventForm, response: EventResponse) {
     hidden: Object.entries(response.hidden).map(([k, v]) => [k, cut(v, 200)]),
     truncated: false,
   };
-  // Drop answers from the end until it fits, and say so.
+  // Drop link parameters past the first 20, then answers from the end, until it fits, and say so.
+  while (new TextEncoder().encode(JSON.stringify(data)).length > MAX_EVENT_BYTES && data.hidden.length > 20) {
+    data.hidden.pop();
+    data.truncated = true;
+  }
   while (new TextEncoder().encode(JSON.stringify(data)).length > MAX_EVENT_BYTES && data.answers.length) {
     data.answers.pop();
     data.truncated = true;

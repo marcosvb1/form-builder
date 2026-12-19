@@ -1,5 +1,6 @@
 // The app's tools for AI clients, served by the Gateway at /mcp with the
 // signed-in user. They use the same scoped services as the pages.
+import { env } from "cloudflare:workers";
 import { ToolError, defineTools } from "@every-app/sdk/server";
 import { z } from "zod";
 import { definitionSchema } from "@/lib/form";
@@ -72,13 +73,13 @@ export const tools = defineTools({
   },
   form_results: {
     description:
-      "Summarize one form's results: views, submissions, completion rate and per-question answers. Call list_forms first for the id.",
+      "Summarize one form's results: visitors, starts and sources from OpenAnalytics, submissions, completion rate and per-question answers. Call list_forms first for the id.",
     risk: "read",
     input: forms.formIdInput,
     handler: async (input, { user }) => {
       if (!(await formFor(user, input.formId, "read")))
         throw new ToolError("No form with that id");
-      return results.summary(user, input);
+      return results.summary(user, input, env as never);
     },
   },
 });

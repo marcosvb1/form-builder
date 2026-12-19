@@ -318,14 +318,17 @@ function HiddenFieldsCard({ form, link }: { form: FormData; link: string }) {
       <CardHeader>
         <CardTitle>Hidden fields</CardTitle>
         <CardDescription>
-          Saved with each response. Each one takes a fixed value, or comes from the link (with an optional default).
+          Your own fields, saved with each response: a fixed value, or the link&apos;s parameter of that name with an optional default.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-1.5">
-          <p className="text-sm text-muted-foreground">Kept on every form, no setup needed:</p>
+          <p className="text-sm text-muted-foreground">
+            Kept on every response, no setup needed: the page&apos;s <code>url</code> and every parameter of the link,
+            under its own name. Visits, referrer and device are measured in OpenAnalytics.
+          </p>
           <div className="flex flex-wrap gap-1.5" data-testid="tracking-fields">
-            {TRACKING_FIELDS.map((field) => (
+            {["url", ...TRACKING_FIELDS, "gclid", "fbclid", "lc_link", "…"].map((field) => (
               <Badge key={field} variant="outline">
                 {field}
               </Badge>
@@ -362,8 +365,6 @@ function HiddenFieldsCard({ form, link }: { form: FormData; link: string }) {
             const parsed = hiddenFieldName.safeParse(name.trim());
             if (!parsed.success) return setProblem(parsed.error.issues[0]!.message);
             if (fields.includes(parsed.data)) return setProblem("Already added");
-            if ((TRACKING_FIELDS as readonly string[]).includes(parsed.data))
-              return setProblem("Already kept on every form");
             setProblem(null);
             setName("");
             void save([...fields, parsed.data]);

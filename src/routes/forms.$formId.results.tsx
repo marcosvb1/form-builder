@@ -84,8 +84,17 @@ function ResultsPage() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="metrics">
-        <Metric label="Views" value={String(summary.views)} testId="metric-views" />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5" data-testid="metrics">
+        <Metric
+          label="Visitors (90 days)"
+          value={summary.visits.status === "ok" ? String(summary.visits.visitors) : "–"}
+          testId="metric-views"
+        />
+        <Metric
+          label="Started"
+          value={summary.visits.status === "ok" ? String(summary.visits.starts) : "–"}
+          testId="metric-starts"
+        />
         <Metric label="Submissions" value={String(summary.submissions)} testId="metric-submissions" />
         <Metric
           label="Completion rate"
@@ -98,6 +107,7 @@ function ResultsPage() {
           testId="metric-time"
         />
       </div>
+      <VisitsNote visits={summary.visits} />
 
       {summary.submissions === 0 ? (
         <EmptyState title="No responses yet" description="Responses appear here once people submit the form." />
@@ -243,5 +253,28 @@ function Metric({ label, value, testId }: { label: string; value: string; testId
         </p>
       </CardContent>
     </Card>
+  );
+}
+
+/** Where the visits came from, or why OpenAnalytics' numbers are missing. */
+function VisitsNote({
+  visits,
+}: {
+  visits:
+    | { status: "ok"; sources: { key: string; value: number }[]; devices: { key: string; value: number }[]; reportUrl: string }
+    | { status: "unavailable"; reason: string };
+}) {
+  if (visits.status !== "ok")
+    return <p className="text-sm text-muted-foreground" data-testid="visits-unavailable">{visits.reason}</p>;
+  const list = (rows: { key: string; value: number }[]) =>
+    rows.length ? rows.map((r) => `${r.key} ${r.value}`).join(" · ") : "–";
+  return (
+    <p className="text-sm text-muted-foreground" data-testid="visits-breakdown">
+      Visits measured by{" "}
+      <a className="underline underline-offset-2" href={visits.reportUrl} target="_blank" rel="noreferrer">
+        OpenAnalytics
+      </a>
+      . Sources: {list(visits.sources)}. Devices: {list(visits.devices)}.
+    </p>
   );
 }

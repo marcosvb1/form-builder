@@ -5,6 +5,7 @@ import { responses } from "@/db/schema";
 import { responseFields, type Answers, type FormDefinition } from "@/lib/form";
 import { formatAnswer } from "@/lib/logic";
 import { requireForm, type Viewer } from "./access";
+import { formAnalytics, type ReadEnv } from "./oaRead";
 import { parseDefinition } from "./forms";
 
 const formId = z.string().uuid();
@@ -28,7 +29,7 @@ function endingTitle(definition: FormDefinition, endingId: string | null) {
   return definition.endings.find((e) => e.id === endingId)?.title ?? "";
 }
 
-export async function summary(user: Viewer, input: { formId: string }) {
+export async function summary(user: Viewer, input: { formId: string }, env: ReadEnv = {}) {
   const form = await requireForm(user, input.formId, "read");
   const definition = parseDefinition(form.definition);
   const rows = await db
@@ -75,10 +76,12 @@ export async function summary(user: Viewer, input: { formId: string }) {
       return { ...base, kind: "text" as const, latest: values.slice(0, 20).map(formatAnswer) };
     });
 
+  const visits = await formAnalytics(env, form);
+  const visitors = visits.status === "ok" ? visits.visitors : null;
   return {
-    views: form.views,
+    visits,
     submissions,
-    completionRate: form.views ? Math.min(1, submissions / form.views) : null,
+    completionRate: visitors ? Math.min(1, submissions / visitors) : null,
     averageSeconds: Math.round(avgMs / 1000),
     questions,
   };
@@ -165,12 +168,15 @@ export async function exportCsv(user: Viewer, input: { formId: string }) {
     .from(responses)
     .where(eq(responses.formId, form.id))
     .orderBy(asc(responses.submittedAt));
-  // Tracking columns only when some response has them, so a form shared
-  // without tags doesn't grow ten empty columns.
+  // The form's own hidden fields, then url and every link parameter some
+  // response has, so a form shared without tags grows no empty columns.
   const parsedHidden = rows.map((r) => JSON.parse(r.hidden) as Record<string, string>);
-  const fields = responseFields(definition).filter(
-    (name) => definition.hiddenFields.includes(name) || parsedHidden.some((h) => h[name]),
-  );
+  const seen = new Set(parsedHidden.flatMap((h) => Object.keys(h)));
+  const fields = [
+    ...definition.hiddenFields,
+    ...responseFields(definition).filter((name) => !definition.hiddenFields.includes(name) && seen.has(name)),
+    ...[...seen].filter((name) => !responseFields(definition).includes(name)).sort(),
+  ];
   const header = [
     "Response ID",
     "Submitted at",

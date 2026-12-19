@@ -54,9 +54,8 @@ export function Runner({
     if (!live) return;
     if (onePerBrowser && localStorage.getItem(doneKey(slug))) {
       setScreen({ kind: "closed", message: "You already responded to this form." });
-      return;
     }
-    void fetch(`/f/${slug}/view`, { method: "POST" }).catch(() => undefined);
+    // Visits are OpenAnalytics' to count (the page loads its script).
   }, [live, slug, onePerBrowser]);
 
   const score = useMemo(() => walk(definition, answers).score, [definition, answers]);

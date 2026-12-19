@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { TRACKING_FIELDS, responseFields } from "./form";
+import { TRACKING_FIELDS, hiddenValues, responseFields } from "./form";
 
-describe("tracking fields", () => {
-  it("every form keeps the standard ones, then its own, without repeats", () => {
+describe("what a response keeps", () => {
+  it("keeps url and every link parameter, plus its own fields", () => {
+    const values = hiddenValues(
+      { hiddenFields: ["turma"], fieldValues: {} },
+      { url: "https://f.example/f/abc", utm_source: "ig", LC_LINK: "l1", "bad-name": "x", gclid: "", turma: "A" },
+    );
+    expect(values).toEqual({ url: "https://f.example/f/abc", utm_source: "ig", lc_link: "l1", turma: "A" });
+  });
+  it("suggests url and the UTMs before the form's own fields, without repeats", () => {
     const fields = responseFields({ hiddenFields: ["turma", "utm_source"] });
-    expect(fields.slice(0, TRACKING_FIELDS.length)).toEqual([
-      ...TRACKING_FIELDS,
-    ]);
-    expect(fields).toContain("turma");
+    expect(fields.slice(0, 1 + TRACKING_FIELDS.length)).toEqual(["url", ...TRACKING_FIELDS]);
     expect(fields.filter((f) => f === "utm_source")).toHaveLength(1);
   });
 });

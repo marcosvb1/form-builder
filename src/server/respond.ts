@@ -43,13 +43,6 @@ export async function publicForm(slug: string) {
   };
 }
 
-export async function recordView(slug: string): Promise<void> {
-  if (!/^[a-z0-9]{6,32}$/.test(slug)) return;
-  await db
-    .update(forms)
-    .set({ views: sql`${forms.views} + 1` })
-    .where(and(eq(forms.slug, slug), eq(forms.status, "open")));
-}
 
 const answerValue = z.union([
   z.string().max(10000),
@@ -60,7 +53,10 @@ const answerValue = z.union([
 
 const submissionInput = z.object({
   answers: z.record(z.string().max(40), answerValue),
-  hidden: z.record(z.string().max(40), z.string().max(500)).default({}),
+  hidden: z
+    .record(z.string().max(40), z.string().max(500))
+    .refine((h) => Object.keys(h).length <= 60, "Too many fields")
+    .default({}),
   durationMs: z.number().int().min(0).max(30 * 24 * 3600 * 1000).default(0),
   browserKey: z.string().regex(/^[a-z0-9-]{8,64}$/).optional(),
 });

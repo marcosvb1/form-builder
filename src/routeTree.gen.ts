@@ -17,7 +17,6 @@ import { Route as ExportFormIdRouteImport } from './routes/export.$formId'
 import { Route as FormsFormIdRouteImport } from './routes/forms.$formId'
 import { Route as FSlugIndexRouteImport } from './routes/f.$slug.index'
 import { Route as FSlugSubmitRouteImport } from './routes/f.$slug.submit'
-import { Route as FSlugViewRouteImport } from './routes/f.$slug.view'
 import { Route as FormsFormIdIndexRouteImport } from './routes/forms.$formId.index'
 import { Route as FormsFormIdResultsRouteImport } from './routes/forms.$formId.results'
 import { Route as FormsFormIdSettingsRouteImport } from './routes/forms.$formId.settings'
@@ -62,11 +61,6 @@ const FSlugSubmitRoute = FSlugSubmitRouteImport.update({
   path: '/f/$slug/submit',
   getParentRoute: () => rootRouteImport,
 } as any)
-const FSlugViewRoute = FSlugViewRouteImport.update({
-  id: '/f/$slug/view',
-  path: '/f/$slug/view',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const FormsFormIdIndexRoute = FormsFormIdIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -91,7 +85,6 @@ export interface FileRoutesByFullPath {
   '/export/$formId': typeof ExportFormIdRoute
   '/forms/$formId': typeof FormsFormIdRouteWithChildren
   '/f/$slug/submit': typeof FSlugSubmitRoute
-  '/f/$slug/view': typeof FSlugViewRoute
   '/forms/$formId/results': typeof FormsFormIdResultsRoute
   '/forms/$formId/settings': typeof FormsFormIdSettingsRoute
   '/f/$slug/': typeof FSlugIndexRoute
@@ -104,7 +97,6 @@ export interface FileRoutesByTo {
   '/health': typeof HealthRoute
   '/export/$formId': typeof ExportFormIdRoute
   '/f/$slug/submit': typeof FSlugSubmitRoute
-  '/f/$slug/view': typeof FSlugViewRoute
   '/forms/$formId/results': typeof FormsFormIdResultsRoute
   '/forms/$formId/settings': typeof FormsFormIdSettingsRoute
   '/f/$slug': typeof FSlugIndexRoute
@@ -119,7 +111,6 @@ export interface FileRoutesById {
   '/export/$formId': typeof ExportFormIdRoute
   '/forms/$formId': typeof FormsFormIdRouteWithChildren
   '/f/$slug/submit': typeof FSlugSubmitRoute
-  '/f/$slug/view': typeof FSlugViewRoute
   '/forms/$formId/results': typeof FormsFormIdResultsRoute
   '/forms/$formId/settings': typeof FormsFormIdSettingsRoute
   '/f/$slug/': typeof FSlugIndexRoute
@@ -135,7 +126,6 @@ export interface FileRouteTypes {
     | '/export/$formId'
     | '/forms/$formId'
     | '/f/$slug/submit'
-    | '/f/$slug/view'
     | '/forms/$formId/results'
     | '/forms/$formId/settings'
     | '/f/$slug/'
@@ -148,7 +138,6 @@ export interface FileRouteTypes {
     | '/health'
     | '/export/$formId'
     | '/f/$slug/submit'
-    | '/f/$slug/view'
     | '/forms/$formId/results'
     | '/forms/$formId/settings'
     | '/f/$slug'
@@ -162,7 +151,6 @@ export interface FileRouteTypes {
     | '/export/$formId'
     | '/forms/$formId'
     | '/f/$slug/submit'
-    | '/f/$slug/view'
     | '/forms/$formId/results'
     | '/forms/$formId/settings'
     | '/f/$slug/'
@@ -177,7 +165,6 @@ export interface RootRouteChildren {
   ExportFormIdRoute: typeof ExportFormIdRoute
   FormsFormIdRoute: typeof FormsFormIdRouteWithChildren
   FSlugSubmitRoute: typeof FSlugSubmitRoute
-  FSlugViewRoute: typeof FSlugViewRoute
   FSlugIndexRoute: typeof FSlugIndexRoute
 }
 
@@ -239,13 +226,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FSlugSubmitRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/f/$slug/view': {
-      id: '/f/$slug/view'
-      path: '/f/$slug/view'
-      fullPath: '/f/$slug/view'
-      preLoaderRoute: typeof FSlugViewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/forms/$formId/': {
       id: '/forms/$formId/'
       path: '/'
@@ -294,7 +274,6 @@ const rootRouteChildren: RootRouteChildren = {
   ExportFormIdRoute: ExportFormIdRoute,
   FormsFormIdRoute: FormsFormIdRouteWithChildren,
   FSlugSubmitRoute: FSlugSubmitRoute,
-  FSlugViewRoute: FSlugViewRoute,
   FSlugIndexRoute: FSlugIndexRoute,
 }
 export const routeTree = rootRouteImport
