@@ -17,13 +17,9 @@ export default defineEveryApp({
     { path: "/f/:slug/submit", methods: ["POST"] },
   ],
   publicAssets: ["/assets/**", "/icon.svg"],
-  providers: [
-    {
-      id: "openrouter",
-      why: "Drafts a new form from a description.",
-      docs: "https://openrouter.ai/settings/keys",
-    },
-  ],
+  ai: {
+    chat: { why: "Drafts a new form from a description and reviews a form's CSS (on import and on request)." },
+  },
   capabilities: {
     email: {
       access: "write",
@@ -40,11 +36,6 @@ export default defineEveryApp({
           how: "The same value as the Data Connector's READ_API_KEY: reads go through data-connector.<gateway host>/api/openanalytics.",
         },
       ],
-    },
-    drafting: {
-      name: "AI drafting",
-      why: "Drafts a new form from a description.",
-      providers: ["openrouter"],
     },
     email: {
       name: "Response emails",

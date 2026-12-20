@@ -35,6 +35,8 @@ export type Imported = {
   definition: FormDefinition;
   warnings: string[];
   source: "html" | "google_forms" | "typeform";
+  /** The page's own rules for its form, as text: what the AI review compares with. */
+  sourceCss?: string;
 };
 
 export class ImportError extends Error {}
@@ -230,6 +232,7 @@ function fromHtml(html: string, url: string, sheets: string[], portuguese: boole
     definition: { ...build(title, questions, hiddenFields, redirectUrl, theme, portuguese, "page"), fieldValues },
     warnings,
     source: "html",
+    sourceCss: formRulesText(html, sheets),
   };
 }
 
@@ -700,10 +703,27 @@ function build(
 // ------------------------------------------------------------------ style
 
 /** The accent colour and font closest to the form's own. */
-export function readTheme(html: string, sheets: string[]): FormTheme {
+function pageCss(html: string, sheets: string[]): string {
   const inline = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]!).join("\n");
   // Linked sheets come first and inline styles last, as the page applies them.
-  const css = [...sheets, inline].join("\n");
+  return [...sheets, inline].join("\n");
+}
+
+/** The page's rules for its form's parts, as plain text (at most 12,000 characters). */
+export function formRulesText(html: string, sheets: string[]): string {
+  let out = "";
+  for (const rule of topLevelRules(pageCss(html, sheets))) {
+    if (!FORM_SELECTOR.test(rule.selector) || /::|:active|:disabled/i.test(rule.selector)) continue;
+    if (!PARTS.some((p) => p.role.test(rule.selector))) continue;
+    const line = `${rule.selector.replace(/\s+/g, " ").trim()} { ${rule.body.replace(/\s+/g, " ").trim()} }\n`;
+    if (out.length + line.length > 12000) break;
+    out += line;
+  }
+  return out;
+}
+
+export function readTheme(html: string, sheets: string[]): FormTheme {
+  const css = pageCss(html, sheets);
   const rules = topLevelRules(css);
 
   let accent = "";
@@ -777,6 +797,7 @@ const LONGHANDS: Record<string, string[]> = {
 
 // The original form's own rules, mapped onto the Form Builder's parts: the
 // fields, the labels (question titles), the choices and the submit button.
+const FORM_SELECTOR = /form|field|piotnet|elementor|wpforms|gform/i;
 const PARTS: { role: RegExp; not?: RegExp; target: string }[] = [
   { role: /:checked/i, target: '[data-fb="choice"][aria-pressed="true"]' },
   { role: /option|radio|checkbox/i, target: '[data-fb="choice"]' },
@@ -798,7 +819,7 @@ const STATES = [":hover", ":focus"] as const;
 function formCss(rules: { selector: string; body: string }[]): string {
   const out = new Map<string, Map<string, string>>();
   for (const rule of rules) {
-    if (!/form|field|piotnet|elementor|wpforms|gform/i.test(rule.selector)) continue;
+    if (!FORM_SELECTOR.test(rule.selector)) continue;
     if (/::|:active|:disabled|:not\(/i.test(rule.selector)) continue;
     // An icon, spinner or image inside the button or field is not the part itself.
     if (/(icon|spinner|loader|svg|img)[\w-]*\s*(,|$)/i.test(rule.selector)) continue;

@@ -1,6 +1,6 @@
 import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
-import { ExternalLink, Plus, RefreshCw, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ExternalLink, Plus, RefreshCw, Sparkles, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { CopyButton } from "@/client/components/CopyButton";
 import { SimpleSelect } from "@/client/components/SimpleSelect";
@@ -13,6 +13,7 @@ import { Label } from "@/client/components/ui/label";
 import { Switch } from "@/client/components/ui/switch";
 import { Textarea } from "@/client/components/ui/textarea";
 import { errorMessage, formatDate, type FormStatus } from "@/client/forms/shared";
+import { lintCss } from "@/lib/cssLint";
 import { TRACKING_FIELDS, cssProblem, fontName, hexColor, hiddenFieldName } from "@/lib/form";
 import {
   getForm,
@@ -23,6 +24,7 @@ import {
   saveFormSite,
   updateNotifications,
   updateSettings,
+  reviewFormCss,
 } from "@/serverFunctions/forms";
 
 export const Route = createFileRoute("/forms/$formId/settings")({
@@ -193,6 +195,22 @@ function LookCard({ form }: { form: FormData }) {
   const [font, setFont] = useState(theme.font);
   const [css, setCss] = useState(theme.css);
   const [problem, setProblem] = useState<string | null>(null);
+  const [notes, setNotes] = useState<string[]>([]);
+  const [reviewing, setReviewing] = useState(false);
+  const lint = useMemo(() => (css.trim() ? lintCss(css) : []), [css]);
+  const review = async () => {
+    setReviewing(true);
+    try {
+      const result = await reviewFormCss({ data: { formId: form.id, css } });
+      setCss(result.css);
+      setNotes(result.notes);
+      toast.success("CSS reviewed. Check it and save.");
+    } catch (cause) {
+      toast.error(errorMessage(cause));
+    } finally {
+      setReviewing(false);
+    }
+  };
   useEffect(() => {
     setAccent(theme.accent);
     setFont(theme.font);
@@ -263,11 +281,33 @@ function LookCard({ form }: { form: FormData }) {
               <code>[data-fb=&quot;choice&quot;]</code> (selected: <code>[aria-pressed=&quot;true&quot;]</code>),{" "}
               <code>[data-fb=&quot;submit&quot;]</code>. Fonts named here load from Google Fonts.
             </p>
+            {lint.length ? (
+              <ul className="space-y-0.5 text-xs text-warning" data-testid="css-lint">
+                {lint.map((issue) => (
+                  <li key={issue}>{issue}</li>
+                ))}
+              </ul>
+            ) : null}
+            {notes.length ? (
+              <div className="rounded-md border border-border bg-muted/40 p-2 text-xs text-muted-foreground" data-testid="css-notes">
+                <p className="font-medium text-foreground">AI review</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                  {notes.map((note) => (
+                    <li key={note}>{note}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
           <div className="flex gap-2">
             <Button type="submit" variant="outline" pending={action.pending}>
               Save
             </Button>
+            {css.trim() ? (
+              <Button type="button" variant="outline" pending={reviewing} onClick={() => void review()} data-testid="review-css">
+                <Sparkles /> Review with AI
+              </Button>
+            ) : null}
             {accent || font || css ? (
               <Button type="button" variant="ghost" onClick={() => save({ accent: "", font: "", css: "" })}>
                 Reset

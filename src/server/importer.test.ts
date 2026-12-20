@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cleanFont, formStylesheets, hex, hiddenName, parseImport, readTheme, safeUrl, topLevelRules } from "./importer";
+import { cleanFont, formStylesheets, hex, hiddenName, parseImport, readTheme,
+  formRulesText, safeUrl, topLevelRules } from "./importer";
 import { cssProblem } from "@/lib/form";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
@@ -198,6 +199,11 @@ describe("the form's CSS", () => {
       "form .btn{background-color:#09e006;border-style:solid;border-width:2px} form .btn{background:#5b3fd9;border:0} form .btn:hover{background:#5b3fd9;color:#fff}",
     ]).css;
     expect(css).toBe('[data-fb="submit"] {\n  background: #5b3fd9;\n  border: 0;\n}\n[data-fb="submit"]:hover {\n  color: #fff;\n}');
+  });
+
+  it("hands the site's rules for the form's parts to the review", () => {
+    const text = formRulesText("<style>.page h1{color:red} form .btn{color:#fff;\n background:#000}</style>", []);
+    expect(text).toBe("form .btn { color:#fff; background:#000 }\n");
   });
 
   it("leaves out the icon inside the button", () => {

@@ -5,6 +5,7 @@ import { ToolError, defineTools } from "@every-app/sdk/server";
 import { z } from "zod";
 import { definitionSchema } from "@/lib/form";
 import { formFor } from "@/server/access";
+import * as cssReview from "@/server/cssReview";
 import * as forms from "@/server/forms";
 import * as formSite from "@/server/formSite";
 import * as importer from "@/server/importer";
@@ -48,13 +49,13 @@ export const tools = defineTools({
   },
   import_form: {
     description:
-      "Copy a form from a public web page into a new draft owned by the user: a WordPress/Elementor/Piotnet or any HTML <form>, a Google Form (…/viewform) or a Typeform link. It copies the questions, types, required flags, options, hidden fields, the redirect after submitting, the closest accent colour and font, the form's CSS (fields, labels, choices, button) and a single-page layout for web forms. Logic and integrations aren't copied; warnings says what was left out. Returns the new form's id, link and warnings.",
+      "Copy a form from a public web page into a new draft owned by the user: a WordPress/Elementor/Piotnet or any HTML <form>, a Google Form (…/viewform) or a Typeform link. It copies the questions, types, required flags, options, hidden fields, the redirect after submitting, the closest accent colour and font, the form's CSS (fields, labels, choices, button) and a single-page layout for web forms. The CSS is then reviewed by the workspace's AI model against the site's own rules and linted; warnings carry its notes. Logic and integrations aren't copied; warnings says what was left out. Returns the new form's id, link and warnings.",
     risk: "write",
     input: importer.importInput,
     handler: async (input, { user }) => {
       let imported: importer.Imported;
       try {
-        imported = await importer.importFromUrl(input.url);
+        imported = await cssReview.reviewImported(env, await importer.importFromUrl(input.url));
       } catch (cause) {
         if (cause instanceof importer.ImportError) throw new ToolError(cause.message);
         throw cause;
