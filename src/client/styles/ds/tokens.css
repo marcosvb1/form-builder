@@ -1,57 +1,62 @@
 /* Design system — tokens. CSS puro: serve para os apps React (Tailwind) e
    para o Automate. Mude um valor aqui, nunca num componente ou numa página.
-   Cores: as do OpenSEO (shadcn), nos temas claro e escuro. */
+   Cores: superfícies neutras com leve tinta fria, tinta como primário e um
+   acento índigo; temas claro e escuro. */
 
 :where(:root),
 [data-theme="openseo"],
 [data-theme="light"] {
   color-scheme: light;
-  --radius: 0.5rem;
-  --background: oklch(95.5% 0 0);
-  --foreground: oklch(20% 0 0);
+  --radius: 0.625rem;
+  --background: oklch(97.2% 0.003 250);
+  --foreground: oklch(16.5% 0.009 268);
   --card: oklch(100% 0 0);
-  --card-foreground: oklch(20% 0 0);
+  --card-foreground: oklch(16.5% 0.009 268);
   --popover: oklch(100% 0 0);
-  --popover-foreground: oklch(20% 0 0);
-  --primary: oklch(50% 0.12 262);
+  --popover-foreground: oklch(16.5% 0.009 268);
+  --primary: oklch(18% 0.012 270);
   --primary-foreground: oklch(100% 0 0);
-  --secondary: oklch(97% 0 0);
-  --secondary-foreground: oklch(20% 0 0);
-  --muted: oklch(97% 0 0);
-  --muted-foreground: oklch(20% 0 0 / 60%);
-  --accent: oklch(97% 0 0);
-  --accent-foreground: oklch(20% 0 0);
-  --destructive: oklch(51% 0.2 25);
-  --success: oklch(48% 0.15 145);
+  --primary-hover: oklch(24% 0.015 270);
+  --secondary: oklch(96% 0.003 250);
+  --secondary-foreground: oklch(16.5% 0.009 268);
+  --muted: oklch(96% 0.003 250);
+  --muted-foreground: oklch(52% 0.018 262);
+  --accent: oklch(96% 0.003 250);
+  --accent-foreground: oklch(16.5% 0.009 268);
+  --destructive: oklch(55% 0.19 25);
+  --success: oklch(54% 0.13 150);
   --success-foreground: oklch(100% 0 0);
-  --warning: oklch(80% 0.15 80);
-  --warning-foreground: oklch(25% 0.05 80);
-  --info: oklch(50% 0.12 240);
+  --warning: oklch(55% 0.13 70);
+  --warning-foreground: oklch(100% 0 0);
+  --info: oklch(54% 0.17 262);
   --info-foreground: oklch(100% 0 0);
-  --border: oklch(92% 0 0);
-  --input: oklch(82% 0 0);
-  --ring: oklch(50% 0.12 262);
+  --border: oklch(16.5% 0.009 268 / 7%);
+  --input: oklch(16.5% 0.009 268 / 14%);
+  --ring: oklch(51% 0.19 276);
+  --link: oklch(51% 0.19 276);
   --chart-1: oklch(57.5% 0.163 255.5);
   --chart-2: oklch(67.1% 0.175 40.6);
   --chart-3: oklch(66.9% 0.141 162.1);
   --chart-4: oklch(76.4% 0.161 75.1);
   --chart-5: oklch(71.6% 0.141 357.4);
-  --sidebar: oklch(91% 0 0);
-  --sidebar-foreground: oklch(20% 0 0);
-  --sidebar-primary: oklch(50% 0.12 262);
+  --sidebar: oklch(97.2% 0.003 250);
+  --sidebar-foreground: oklch(16.5% 0.009 268);
+  --sidebar-primary: oklch(18% 0.012 270);
   --sidebar-primary-foreground: oklch(100% 0 0);
-  --sidebar-accent: oklch(20% 0 0 / 8%);
-  --sidebar-accent-foreground: oklch(20% 0 0);
-  --sidebar-border: oklch(86% 0 0);
-  --sidebar-ring: oklch(50% 0.12 262);
+  --sidebar-accent: oklch(16.5% 0.009 268 / 5.5%);
+  --sidebar-accent-foreground: oklch(16.5% 0.009 268);
+  --sidebar-border: oklch(16.5% 0.009 268 / 6%);
+  --sidebar-ring: oklch(51% 0.19 276);
 
-  /* Tipo: quatro tamanhos, nenhum abaixo de 12px. */
+  /* Tipo: título 30, número 24, seção 16, corpo 14 e auxiliar 12. Nada abaixo de 12px. */
   --ds-font:
     ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
   --ds-mono: ui-monospace, "SF Mono", Menlo, monospace;
-  --ds-text-title: 24px;
-  --ds-leading-title: 32px;
+  --ds-text-title: 30px;
+  --ds-leading-title: 36px;
+  --ds-text-metric: 24px;
+  --ds-leading-metric: 30px;
   --ds-text-heading: 16px;
   --ds-leading-heading: 24px;
   --ds-text-body: 14px;
@@ -60,7 +65,7 @@
   --ds-leading-small: 16px;
 
   /* Espaço: múltiplos de 4. */
-  --ds-gutter: 24px; /* margem da página e título até o conteúdo */
+  --ds-gutter: 24px; /* margem da página e título até o conteúdo (32px a partir de 1536px) */
   --ds-gutter-mobile: 16px;
   --ds-gap: 16px; /* entre cards e blocos */
   --ds-pad: 20px; /* dentro do card */
@@ -70,51 +75,60 @@
 
   /* Raios e alturas de controle. */
   --ds-radius-sm: 6px;
-  --ds-radius-control: 8px;
-  --ds-radius-card: 12px;
+  --ds-radius-control: 10px;
+  --ds-radius-card: 14px;
   --ds-h-sm: 28px;
   --ds-h-md: 32px;
   --ds-h-lg: 40px;
+
+  /* Sombra dos cartões: baixa, quase só uma borda em relevo. */
+  --ds-shadow-card:
+    0 1px 2px oklch(16.5% 0.009 268 / 4%),
+    0 12px 32px -20px oklch(16.5% 0.009 268 / 22%);
 }
 
 [data-theme="openseo-dark"],
 [data-theme="dark"] {
   color-scheme: dark;
-  --background: oklch(18% 0 0);
-  --foreground: oklch(92% 0 0);
-  --card: oklch(23% 0 0);
-  --card-foreground: oklch(92% 0 0);
-  --popover: oklch(25% 0 0);
-  --popover-foreground: oklch(92% 0 0);
-  --primary: oklch(66% 0.12 262);
-  --primary-foreground: oklch(100% 0 0);
-  --secondary: oklch(28% 0 0);
-  --secondary-foreground: oklch(92% 0 0);
-  --muted: oklch(18% 0 0);
-  --muted-foreground: oklch(92% 0 0 / 60%);
-  --accent: oklch(28% 0 0);
-  --accent-foreground: oklch(92% 0 0);
-  --destructive: oklch(74% 0.16 25);
-  --success: oklch(70% 0.17 145);
-  --success-foreground: oklch(100% 0 0);
-  --warning: oklch(80% 0.15 80);
-  --warning-foreground: oklch(25% 0.05 80);
-  --info: oklch(74% 0.12 240);
-  --info-foreground: oklch(100% 0 0);
-  --border: oklch(30% 0 0);
-  --input: oklch(40% 0 0);
-  --ring: oklch(66% 0.12 262);
+  --background: oklch(13.5% 0.004 265);
+  --foreground: oklch(94% 0.004 270);
+  --card: oklch(17% 0.006 265);
+  --card-foreground: oklch(94% 0.004 270);
+  --popover: oklch(19.5% 0.007 265);
+  --popover-foreground: oklch(94% 0.004 270);
+  --primary: oklch(97% 0.002 265);
+  --primary-foreground: oklch(13.5% 0.004 265);
+  --primary-hover: oklch(100% 0 0);
+  --secondary: oklch(22% 0.006 265);
+  --secondary-foreground: oklch(94% 0.004 270);
+  --muted: oklch(18% 0.005 265);
+  --muted-foreground: oklch(69% 0.015 265);
+  --accent: oklch(22% 0.006 265);
+  --accent-foreground: oklch(94% 0.004 270);
+  --destructive: oklch(70% 0.14 22);
+  --success: oklch(72% 0.14 150);
+  --success-foreground: oklch(13.5% 0.004 265);
+  --warning: oklch(78% 0.13 78);
+  --warning-foreground: oklch(13.5% 0.004 265);
+  --info: oklch(70% 0.14 265);
+  --info-foreground: oklch(13.5% 0.004 265);
+  --border: oklch(100% 0 0 / 7.5%);
+  --input: oklch(100% 0 0 / 13%);
+  --ring: oklch(72% 0.13 278);
+  --link: oklch(76% 0.12 278);
   --chart-1: oklch(62.2% 0.161 255.1);
   --chart-2: oklch(62.2% 0.173 40.1);
   --chart-3: oklch(62.1% 0.128 163.1);
   --chart-4: oklch(67% 0.143 73.2);
   --chart-5: oklch(62.2% 0.171 0.8);
-  --sidebar: oklch(24% 0 0);
-  --sidebar-foreground: oklch(92% 0 0);
-  --sidebar-primary: oklch(66% 0.12 262);
-  --sidebar-primary-foreground: oklch(100% 0 0);
-  --sidebar-accent: oklch(100% 0 0 / 8%);
-  --sidebar-accent-foreground: oklch(92% 0 0);
-  --sidebar-border: oklch(31% 0 0);
-  --sidebar-ring: oklch(66% 0.12 262);
+  --sidebar: oklch(13.5% 0.004 265);
+  --sidebar-foreground: oklch(94% 0.004 270);
+  --sidebar-primary: oklch(97% 0.002 265);
+  --sidebar-primary-foreground: oklch(13.5% 0.004 265);
+  --sidebar-accent: oklch(100% 0 0 / 7.5%);
+  --sidebar-accent-foreground: oklch(94% 0.004 270);
+  --sidebar-border: oklch(100% 0 0 / 7%);
+  --sidebar-ring: oklch(72% 0.13 278);
+  --ds-shadow-card:
+    0 1px 2px oklch(0% 0 0 / 50%), 0 16px 36px -22px oklch(0% 0 0 / 75%);
 }

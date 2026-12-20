@@ -1,7 +1,7 @@
 /* Design system — ligação dos tokens com o Tailwind (apps React). Importe
    depois de "tailwindcss" e de ./tokens.css. O Automate não usa este arquivo. */
 
-@custom-variant dark (&:where([data-theme=openseo-dark], [data-theme=openseo-dark] *));
+@custom-variant dark (&:where([data-theme=openseo-dark], [data-theme=openseo-dark] *, [data-theme=dark], [data-theme=dark] *));
 
 @theme inline {
   --color-background: var(--background);
@@ -12,6 +12,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-link: var(--link);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -41,19 +43,18 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  /* At --radius 0.5rem this scale equals Tailwind's defaults, so existing
-     rounded-* classes do not change. Fields (rounded-lg) are 0.5rem and cards
-     (rounded-xl) are 0.75rem. */
+  /* Controles = 10, cards = 14. O resto da escala continua derivado do --radius. */
   --radius-sm: calc(var(--radius) * 0.5);
   --radius-md: calc(var(--radius) * 0.75);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-lg: var(--ds-radius-control);
+  --radius-xl: var(--ds-radius-card);
   --radius-2xl: calc(var(--radius) * 2);
   --radius-3xl: calc(var(--radius) * 3);
   --radius-4xl: calc(var(--radius) * 4);
+  --shadow-card: var(--ds-shadow-card);
 }
 
-/* Os quatro tamanhos de texto como utilitários: text-title, text-heading,
+/* Os tamanhos de texto como utilitários: text-title, text-metric, text-heading,
    text-body, text-small. Com a base em 14px, text-body = text-sm e
    text-small = text-xs, então os componentes shadcn já estão na escala. */
 @theme inline {
@@ -62,7 +63,11 @@
   --text-title: var(--ds-text-title);
   --text-title--line-height: var(--ds-leading-title);
   --text-title--font-weight: 600;
-  --text-title--letter-spacing: -0.015em;
+  --text-title--letter-spacing: -0.03em;
+  --text-metric: var(--ds-text-metric);
+  --text-metric--line-height: var(--ds-leading-metric);
+  --text-metric--font-weight: 600;
+  --text-metric--letter-spacing: -0.025em;
   --text-heading: var(--ds-text-heading);
   --text-heading--line-height: var(--ds-leading-heading);
   --text-heading--font-weight: 600;
@@ -74,7 +79,8 @@
 }
 
 /* O tamanho do corpo vai só no body: no html ele mudaria o rem e encolheria
-   todo o resto. */
+   todo o resto. Números tabulares só onde alinham (métricas e colunas à direita
+   já usam tabular-nums); no texto corrido eles espaçam demais. */
 body {
   @apply text-body;
 }

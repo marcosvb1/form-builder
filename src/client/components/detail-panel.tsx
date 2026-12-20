@@ -210,7 +210,7 @@ function DetailBody({
             ) : (
               <>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Title className="truncate text-title font-semibold tracking-tight text-foreground">
+                  <Title className="truncate text-metric text-foreground">
                     {title}
                   </Title>
                   {badges}
