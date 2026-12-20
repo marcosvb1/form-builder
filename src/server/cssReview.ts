@@ -19,17 +19,57 @@ The form has only these parts; a rule for anything else matches nothing and must
 - [data-fb="choice"]: an option button; selected: [data-fb="choice"][aria-pressed="true"]
 - [data-fb="submit"]: the submit and next buttons
 The goal is that the form looks like the original site's form on a computer screen.
+Values must work without the site: never var(), write the variable's value from the Variables line instead (or leave the property out); never inherit, initial or unset.
+Sizes in vw or vh change with the window: write px instead (about 1vw = 14px on a laptop).
+Leave out the site's layout hacks: widths, max-widths, positions, offsets, and zero paddings or margins on fields. Keep a field's padding only when the original sets a real one.
 Rules: one rule per part (plus :hover or :focus only where something changes); no property set twice or overridden by a later shorthand; no icon, spinner or wrapper rules; no @media, @import or !important; url() only https; keep colours, fonts, font sizes, weights, radius, borders, padding and shadows that the original sets for that part; leave out anything the original doesn't set.
 When the original rules are given, they are the reference: the current CSS was converted from them automatically and may carry mistakes such as phone-only sizes or an icon's size on the button.
-Reply with JSON only, no prose: {"css": string, "notes": [up to 5 short sentences on what you changed and why]}`;
+Reply with one JSON object only, no prose and no code fence: {"css": string with \\n for line breaks, "notes": [up to 5 short sentences on what you changed and why]}`;
 
 const answerSchema = z.object({
   css: z.string().max(20000),
   notes: z.array(z.string().max(300)).max(8).catch([]),
 });
 
-/** Asks the workspace's default model to clean the CSS; the answer is checked like a person's. */
+/**
+ * The model's JSON answer. Models sometimes put real line breaks inside the
+ * css string, which JSON doesn't allow: those are read too.
+ */
+export function readAnswer(content: string): z.infer<typeof answerSchema> | null {
+  const json = content.slice(content.indexOf("{"), content.lastIndexOf("}") + 1);
+  try {
+    return answerSchema.parse(JSON.parse(json));
+  } catch {
+    // Fall through to the lenient reading.
+  }
+  const css = json.match(/"css"\s*:\s*"((?:[^"\\]|\\.)*)"/)?.[1];
+  if (css === undefined) return null;
+  const unescape = (raw: string) => {
+    try {
+      return JSON.parse(`"${raw.replace(/\r?\n/g, "\\n").replace(/\t/g, "\\t")}"`) as string;
+    } catch {
+      return null;
+    }
+  };
+  const value = unescape(css);
+  if (value === null) return null;
+  const notes = [...(json.match(/"notes"\s*:\s*\[([\s\S]*?)\]/)?.[1] ?? "").matchAll(/"((?:[^"\\]|\\.)*)"/g)]
+    .map((m) => unescape(m[1]!))
+    .filter((n): n is string => !!n);
+  return answerSchema.safeParse({ css: value, notes }).data ?? null;
+}
+
+/** Asks the workspace's default model to clean the CSS (a second try when the answer is unreadable). */
 export async function reviewCss(env: object, css: string, original = ""): Promise<Review> {
+  try {
+    return await reviewOnce(env, css, original);
+  } catch (error) {
+    if (error instanceof ReviewError && /unreadable/.test(error.message)) return reviewOnce(env, css, original);
+    throw error;
+  }
+}
+
+async function reviewOnce(env: object, css: string, original: string): Promise<Review> {
   const prompt = [
     original ? `Original rules from the site:\n${original}` : "",
     `Current CSS:\n${css || "(empty)"}`,
@@ -45,14 +85,19 @@ export async function reviewCss(env: object, css: string, original = ""): Promis
       body: JSON.stringify({
         model: "default",
         max_tokens: 4000,
-        temperature: 0,
         messages: [
           { role: "system", content: INSTRUCTIONS },
           { role: "user", content: prompt },
         ],
       }),
     });
-    if (!response.ok) throw new ReviewError("The model didn't answer. Try again.");
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      const code =
+        detail.match(/"message"\s*:\s*"([^"]{1,160})/)?.[1] ?? detail.match(/"code"\s*:\s*"([^"]+)"/)?.[1] ?? "";
+      console.warn("css review refused", response.status, detail.slice(0, 500));
+      throw new ReviewError(`The model didn't answer (${response.status}${code ? `: ${code}` : ""}). Try again.`);
+    }
     const body = (await response.json()) as { choices?: { message?: { content?: string } }[] };
     content = body.choices?.[0]?.message?.content ?? "";
   } catch (error) {
@@ -60,13 +105,8 @@ export async function reviewCss(env: object, css: string, original = ""): Promis
     if (refusalFromError(error)) throw new ReviewError("AI isn't set up on your Gateway.");
     throw new ReviewError("The model didn't answer. Try again.");
   }
-  const json = content.slice(content.indexOf("{"), content.lastIndexOf("}") + 1);
-  let parsed: z.infer<typeof answerSchema>;
-  try {
-    parsed = answerSchema.parse(JSON.parse(json));
-  } catch {
-    throw new ReviewError("The review came back unreadable. Try again.");
-  }
+  const parsed = readAnswer(content);
+  if (!parsed) throw new ReviewError("The review came back unreadable. Try again.");
   const next = parsed.css.trim();
   const problem = cssProblem(next);
   if (problem) throw new ReviewError(`The reviewed CSS was refused: ${problem}`);

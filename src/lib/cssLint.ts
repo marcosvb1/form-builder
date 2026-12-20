@@ -85,6 +85,10 @@ export function lintCss(css: string): string[] {
       if (!name.startsWith("--") && !PROPERTIES.has(name))
         warnings.add(`"${name}" in "${rule.selector}" is unknown or not useful on a form`);
       if (!value) warnings.add(`"${name}" in "${rule.selector}" has no value`);
+      if (/var\(/i.test(value) && !/var\(\s*--fb-/i.test(value))
+        warnings.add(`"${name}" in "${rule.selector}" uses a variable from another site; write the value`);
+      if (/^(inherit|initial|unset|revert)$/i.test(value)) warnings.add(`"${name}: ${value}" in "${rule.selector}" does nothing here`);
+      if (/\d(vw|vh)\b/i.test(value)) warnings.add(`"${name}" in "${rule.selector}" changes with the window size (vw/vh); use px`);
       if (/!important/i.test(value)) warnings.add(`"${name}" in "${rule.selector}" uses !important; it shouldn't need it`);
       if (names.has(name)) warnings.add(`"${name}" is set twice in "${rule.selector}"; the first one does nothing`);
       names.add(name);

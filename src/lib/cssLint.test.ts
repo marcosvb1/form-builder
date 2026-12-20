@@ -30,6 +30,17 @@ describe("lintCss", () => {
     );
   });
 
+  it("flags another site's variables and values that do nothing", () => {
+    expect(lintCss('[data-fb="submit"] { color: var(--e-global-color-9bc); font-family: inherit }')).toEqual([
+      expect.stringContaining("variable from another site"),
+      expect.stringContaining("does nothing"),
+    ]);
+  });
+
+  it("flags sizes tied to the window", () => {
+    expect(lintCss('[data-fb="submit"] { font-size: 1.05vw }')).toEqual([expect.stringContaining("vw/vh")]);
+  });
+
   it("reads nested states without complaining", () => {
     expect(lintCss('[data-fb="choice"] { padding: 10px; &:hover { color: #fff } }')).toEqual([]);
   });

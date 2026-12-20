@@ -712,14 +712,21 @@ function pageCss(html: string, sheets: string[]): string {
 /** The page's rules for its form's parts, as plain text (at most 12,000 characters). */
 export function formRulesText(html: string, sheets: string[]): string {
   let out = "";
-  for (const rule of topLevelRules(pageCss(html, sheets))) {
+  const css = pageCss(html, sheets);
+  for (const rule of topLevelRules(css)) {
     if (!FORM_SELECTOR.test(rule.selector) || /::|:active|:disabled/i.test(rule.selector)) continue;
     if (!PARTS.some((p) => p.role.test(rule.selector))) continue;
     const line = `${rule.selector.replace(/\s+/g, " ").trim()} { ${rule.body.replace(/\s+/g, " ").trim()} }\n`;
     if (out.length + line.length > 12000) break;
     out += line;
   }
-  return out;
+  // The site's variables those rules use, so they can be written as values.
+  const values: string[] = [];
+  for (const name of new Set(out.match(/var\(\s*(--[\w-]+)/g)?.map((v) => v.replace(/var\(\s*/, "")) ?? [])) {
+    const value = css.match(new RegExp(`${name.replace(/[-]/g, "\\-")}\\s*:\\s*([^;}]+)`))?.[1]?.trim();
+    if (value && values.length < 30) values.push(`${name}: ${value.slice(0, 100)}`);
+  }
+  return values.length ? `${out}\nVariables: ${values.join("; ")}\n` : out;
 }
 
 export function readTheme(html: string, sheets: string[]): FormTheme {

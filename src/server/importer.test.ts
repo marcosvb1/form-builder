@@ -206,6 +206,11 @@ describe("the form's CSS", () => {
     expect(text).toBe("form .btn { color:#fff; background:#000 }\n");
   });
 
+  it("adds the values of the site's variables those rules use", () => {
+    const text = formRulesText("<style>:root{--e-global-color-a: #123456} form .btn{color:var(--e-global-color-a)}</style>", []);
+    expect(text).toContain("Variables: --e-global-color-a: #123456");
+  });
+
   it("leaves out the icon inside the button", () => {
     const css = readTheme("", [
       "#piotnetforms .p1 .piotnetforms-button-icon{font-size:12px} #piotnetforms .p1 .piotnetforms-button{background-color:#09e006}",
