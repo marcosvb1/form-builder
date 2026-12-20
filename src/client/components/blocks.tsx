@@ -21,7 +21,7 @@ import { Spinner } from "@/client/components/ui/spinner";
  */
 
 /** O card branco padrão: raio 12, borda, sem sombra. Use `p-5` por dentro. */
-export const panelClass = "rounded-xl border border-border bg-card";
+export const panelClass = "rounded-xl border border-border bg-card shadow-card";
 
 export function Panel({
   className,
@@ -52,7 +52,7 @@ export function Section({
     <section className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div className="space-y-1">
-          <h2 className="text-base font-semibold">{title}</h2>
+          <h2 className="text-heading">{title}</h2>
           {description ? (
             <p className="text-sm text-muted-foreground">{description}</p>
           ) : null}
@@ -128,9 +128,7 @@ export function StatCard({
   return (
     <div className={cn(panelClass, "p-5", className)}>
       <div className="text-xs font-medium text-muted-foreground">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
-        {value}
-      </div>
+      <div className="mt-1 text-metric tabular-nums">{value}</div>
       {detail ? (
         <div
           className={cn(
@@ -176,7 +174,7 @@ export function EmptyState({
           {icon}
         </div>
       ) : null}
-      {title ? <div className="text-base font-semibold">{title}</div> : null}
+      {title ? <div className="text-heading">{title}</div> : null}
       {description ? (
         <p className="max-w-xs text-sm text-muted-foreground">{description}</p>
       ) : null}
@@ -214,7 +212,10 @@ export function StatusBadge({
   className?: string;
 }) {
   return (
-    <Badge variant={TONE_VARIANT[tone]} className={cn("gap-1.5", className)}>
+    <Badge
+      variant={TONE_VARIANT[tone]}
+      className={cn("bg-foreground/5 text-foreground", className)}
+    >
       <span
         aria-hidden
         className={cn("size-1.5 rounded-full", TONE_DOT[tone])}

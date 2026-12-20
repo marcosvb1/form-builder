@@ -113,7 +113,7 @@ export function AppFrame({
           </div>
           <Link
             to="/"
-            className="block truncate px-1 pt-1 pb-2 text-base font-semibold tracking-tight text-sidebar-foreground"
+            className="block truncate px-1 pt-1 pb-2 text-heading text-sidebar-foreground"
           >
             {appName}
           </Link>
@@ -201,7 +201,7 @@ function AccountMenu({
   const avatar = (size: string) => (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground",
+        "flex shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-xs font-semibold text-sidebar-foreground ring-1 ring-sidebar-border",
         size,
       )}
       aria-hidden
@@ -269,8 +269,9 @@ function AccountMenu({
   );
 }
 
-/** A área da página: 24px de margem (16px no celular), alinhada à esquerda. */
-const CONTENT_CLASS = "w-full space-y-6 px-4 pt-4 pb-16 md:px-6 md:pt-6";
+/** A área da página: 16px de margem no celular, 24px no notebook e 32px em telas largas (2xl), alinhada à esquerda. */
+const CONTENT_CLASS =
+  "w-full space-y-5 px-4 pt-5 pb-16 md:space-y-6 md:px-6 md:pt-7 2xl:px-8";
 
 /**
  * A barra de 48px do topo: sempre no celular; no computador, quando a
@@ -328,7 +329,7 @@ function CollapseButton({ className }: { className?: string }) {
   );
 }
 
-/** Um grupo de itens, com rótulo pequeno em caixa alta. */
+/** Um grupo de itens, com rótulo pequeno e discreto acima. */
 export function NavGroup({
   label,
   children,
@@ -339,7 +340,7 @@ export function NavGroup({
   return (
     <SidebarGroup className="py-1">
       {label ? (
-        <SidebarGroupLabel className="h-7 tracking-wider uppercase">
+        <SidebarGroupLabel className="h-7 px-2 text-xs font-medium tracking-normal text-sidebar-foreground/45 normal-case">
           {label}
         </SidebarGroupLabel>
       ) : null}
@@ -350,9 +351,9 @@ export function NavGroup({
   );
 }
 
-/** A linha de navegação: discreta em repouso; a atual ganha fundo e a barra azul de 3px. */
+/** A linha de navegação: discreta em repouso; a atual ganha um fundo suave em pill. */
 const NAV_ITEM_CLASS =
-  "relative text-sidebar-foreground/70 hover:bg-sidebar-accent/55 hover:text-sidebar-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:before:absolute data-active:before:inset-y-1 data-active:before:left-0 data-active:before:w-[3px] data-active:before:rounded-r-full data-active:before:bg-primary";
+  "relative rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground";
 
 /**
  * Um item da sidebar. `render` é o elemento do link (`<Link to="..." />` ou

@@ -12,7 +12,7 @@ const toggleVariants = cva(
       },
       size: {
         default: "h-10 min-w-10 px-3",
-        sm: "h-7 min-w-7 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "h-7 min-w-7 rounded-lg px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-12 min-w-12 px-4 text-base",
       },
     },
