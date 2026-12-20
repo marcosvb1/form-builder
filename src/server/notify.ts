@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { users, webhookDeliveries } from "@/db/schema";
 import type { Answers, FormDefinition } from "@/lib/form";
 import { formatAnswer } from "@/lib/logic";
+import { emitResponse } from "./connector";
 
 interface SavedResponse {
   id: string;
@@ -117,5 +118,6 @@ export async function notifyResponse(form: NotifyForm, response: SavedResponse, 
   await Promise.allSettled([
     deliverWebhook(form, response).catch((e) => console.warn("webhook", e)),
     emailOwner(form, response, env).catch((e) => console.warn("email", e)),
+    emitResponse(form, response, env).catch((e) => console.warn("data connector", e)),
   ]);
 }

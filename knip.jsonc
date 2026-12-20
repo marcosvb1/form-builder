@@ -9,6 +9,9 @@
     "src/client/components/ui/**",
     // Its BackButton is for the first page one level down.
     "src/client/components/PageHeader.tsx",
+    // Componentes padrão do design system, copiados inteiros.
+    "src/client/components/blocks.tsx",
+    "src/client/components/detail-panel.tsx",
   ],
   "project": ["**/*.{ts,tsx}", "!src/routeTree.gen.ts"],
   "ignoreDependencies": [

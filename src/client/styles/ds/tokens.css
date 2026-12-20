@@ -1,0 +1,120 @@
+/* Design system — tokens. CSS puro: serve para os apps React (Tailwind) e
+   para o Automate. Mude um valor aqui, nunca num componente ou numa página.
+   Cores: as do OpenSEO (shadcn), nos temas claro e escuro. */
+
+:where(:root),
+[data-theme="openseo"],
+[data-theme="light"] {
+  color-scheme: light;
+  --radius: 0.5rem;
+  --background: oklch(95.5% 0 0);
+  --foreground: oklch(20% 0 0);
+  --card: oklch(100% 0 0);
+  --card-foreground: oklch(20% 0 0);
+  --popover: oklch(100% 0 0);
+  --popover-foreground: oklch(20% 0 0);
+  --primary: oklch(50% 0.12 262);
+  --primary-foreground: oklch(100% 0 0);
+  --secondary: oklch(97% 0 0);
+  --secondary-foreground: oklch(20% 0 0);
+  --muted: oklch(97% 0 0);
+  --muted-foreground: oklch(20% 0 0 / 60%);
+  --accent: oklch(97% 0 0);
+  --accent-foreground: oklch(20% 0 0);
+  --destructive: oklch(51% 0.2 25);
+  --success: oklch(48% 0.15 145);
+  --success-foreground: oklch(100% 0 0);
+  --warning: oklch(80% 0.15 80);
+  --warning-foreground: oklch(25% 0.05 80);
+  --info: oklch(50% 0.12 240);
+  --info-foreground: oklch(100% 0 0);
+  --border: oklch(92% 0 0);
+  --input: oklch(82% 0 0);
+  --ring: oklch(50% 0.12 262);
+  --chart-1: oklch(57.5% 0.163 255.5);
+  --chart-2: oklch(67.1% 0.175 40.6);
+  --chart-3: oklch(66.9% 0.141 162.1);
+  --chart-4: oklch(76.4% 0.161 75.1);
+  --chart-5: oklch(71.6% 0.141 357.4);
+  --sidebar: oklch(91% 0 0);
+  --sidebar-foreground: oklch(20% 0 0);
+  --sidebar-primary: oklch(50% 0.12 262);
+  --sidebar-primary-foreground: oklch(100% 0 0);
+  --sidebar-accent: oklch(20% 0 0 / 8%);
+  --sidebar-accent-foreground: oklch(20% 0 0);
+  --sidebar-border: oklch(86% 0 0);
+  --sidebar-ring: oklch(50% 0.12 262);
+
+  /* Tipo: quatro tamanhos, nenhum abaixo de 12px. */
+  --ds-font:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --ds-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --ds-text-title: 24px;
+  --ds-leading-title: 32px;
+  --ds-text-heading: 16px;
+  --ds-leading-heading: 24px;
+  --ds-text-body: 14px;
+  --ds-leading-body: 20px;
+  --ds-text-small: 12px;
+  --ds-leading-small: 16px;
+
+  /* Espaço: múltiplos de 4. */
+  --ds-gutter: 24px; /* margem da página e título até o conteúdo */
+  --ds-gutter-mobile: 16px;
+  --ds-gap: 16px; /* entre cards e blocos */
+  --ds-pad: 20px; /* dentro do card */
+  --ds-cell: 12px; /* lateral da célula de tabela */
+  --ds-section: 48px; /* entre seções grandes */
+  --ds-narrow: 720px; /* formulários e Configurações */
+
+  /* Raios e alturas de controle. */
+  --ds-radius-sm: 6px;
+  --ds-radius-control: 8px;
+  --ds-radius-card: 12px;
+  --ds-h-sm: 28px;
+  --ds-h-md: 32px;
+  --ds-h-lg: 40px;
+}
+
+[data-theme="openseo-dark"],
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: oklch(18% 0 0);
+  --foreground: oklch(92% 0 0);
+  --card: oklch(23% 0 0);
+  --card-foreground: oklch(92% 0 0);
+  --popover: oklch(25% 0 0);
+  --popover-foreground: oklch(92% 0 0);
+  --primary: oklch(66% 0.12 262);
+  --primary-foreground: oklch(100% 0 0);
+  --secondary: oklch(28% 0 0);
+  --secondary-foreground: oklch(92% 0 0);
+  --muted: oklch(18% 0 0);
+  --muted-foreground: oklch(92% 0 0 / 60%);
+  --accent: oklch(28% 0 0);
+  --accent-foreground: oklch(92% 0 0);
+  --destructive: oklch(74% 0.16 25);
+  --success: oklch(70% 0.17 145);
+  --success-foreground: oklch(100% 0 0);
+  --warning: oklch(80% 0.15 80);
+  --warning-foreground: oklch(25% 0.05 80);
+  --info: oklch(74% 0.12 240);
+  --info-foreground: oklch(100% 0 0);
+  --border: oklch(30% 0 0);
+  --input: oklch(40% 0 0);
+  --ring: oklch(66% 0.12 262);
+  --chart-1: oklch(62.2% 0.161 255.1);
+  --chart-2: oklch(62.2% 0.173 40.1);
+  --chart-3: oklch(62.1% 0.128 163.1);
+  --chart-4: oklch(67% 0.143 73.2);
+  --chart-5: oklch(62.2% 0.171 0.8);
+  --sidebar: oklch(24% 0 0);
+  --sidebar-foreground: oklch(92% 0 0);
+  --sidebar-primary: oklch(66% 0.12 262);
+  --sidebar-primary-foreground: oklch(100% 0 0);
+  --sidebar-accent: oklch(100% 0 0 / 8%);
+  --sidebar-accent-foreground: oklch(92% 0 0);
+  --sidebar-border: oklch(31% 0 0);
+  --sidebar-ring: oklch(66% 0.12 262);
+}

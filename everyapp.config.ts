@@ -8,23 +8,20 @@ export default defineEveryApp({
   access: "everyone",
   resources: {
     d1: ["DB"],
+    // Opens an imported form's page to read the styles a visitor really sees.
+    browser: ["BROWSER"],
   },
-  // Respondents are usually not members: the form page, its view counter
-  // and its submit endpoint are open, plus the built assets the page loads.
+  // Respondents are usually not members: the form page and its submit
+  // endpoint are open, plus the built assets the page loads.
   // Each checks the form is open itself (src/server/respond.ts).
   public: [
     { path: "/f/:slug", methods: ["GET"] },
-    { path: "/f/:slug/view", methods: ["POST"] },
     { path: "/f/:slug/submit", methods: ["POST"] },
   ],
   publicAssets: ["/assets/**", "/icon.svg"],
-  providers: [
-    {
-      id: "openrouter",
-      why: "Drafts a new form from a description.",
-      docs: "https://openrouter.ai/settings/keys",
-    },
-  ],
+  ai: {
+    chat: { why: "Drafts a new form from a description and reviews a form's CSS (on import and on request)." },
+  },
   capabilities: {
     email: {
       access: "write",
@@ -32,10 +29,15 @@ export default defineEveryApp({
     },
   },
   features: {
-    drafting: {
-      name: "AI drafting",
-      why: "Drafts a new form from a description.",
-      providers: ["openrouter"],
+    openanalytics: {
+      name: "Visits from OpenAnalytics",
+      why: "Shows each form's visitors, starts, sources and devices on its Results, read from the organization's OpenAnalytics site.",
+      secrets: [
+        {
+          name: "OPENANALYTICS_READ_KEY",
+          how: "The same value as the Data Connector's READ_API_KEY: reads go through data-connector.<gateway host>/api/openanalytics.",
+        },
+      ],
     },
     email: {
       name: "Response emails",

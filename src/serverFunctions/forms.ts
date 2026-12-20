@@ -4,7 +4,10 @@ import { integrationStatus, isAdmin } from "@every-app/sdk/server";
 import { ensureUserMiddleware } from "@every-app/sdk/tanstack-start";
 import { formFor, rememberUser } from "@/server/access";
 import * as ai from "@/server/ai";
+import * as cssReview from "@/server/cssReview";
 import * as forms from "@/server/forms";
+import * as formSite from "@/server/formSite";
+import * as importer from "@/server/importer";
 
 // Each runs behind ensureUserMiddleware: `context.user` is the member the
 // Gateway signed in, and every query checks what they may do with the form.
@@ -33,6 +36,31 @@ export const draftForm = createServerFn({ method: "POST" })
     await rememberUser(user);
     const draft = await ai.draftDefinition(env, data.prompt);
     return forms.createForm(user, draft.title, draft.definition);
+  });
+
+/** Copies a form from another page into a new draft of this member's. */
+export const importForm = createServerFn({ method: "POST" })
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => importer.importInput.parse(data))
+  .handler(async ({ data, context: { user } }) => {
+    await rememberUser(user);
+    const imported = await cssReview.reviewImported(env, await importer.importFromUrl(data.url), data.url);
+    const { id } = await forms.createForm(user, imported.title, imported.definition);
+    return { id, warnings: imported.warnings, questions: imported.definition.questions.length };
+  });
+
+/** The workspace's model cleans a form's CSS; nothing is saved until the member saves. */
+export const reviewFormCss = createServerFn({ method: "POST" })
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => cssReview.reviewInput.parse(data))
+  .handler(async ({ data, context: { user } }) => {
+    if (!(await formFor(user, data.formId, "write"))) throw new Error("You can't change this form.");
+    try {
+      return await cssReview.reviewCss(env, data.css);
+    } catch (error) {
+      if (error instanceof cssReview.ReviewError) throw new Error(error.message);
+      throw error;
+    }
   });
 
 export const renameForm = createServerFn({ method: "POST" })
@@ -92,3 +120,13 @@ export const rotateWebhookSecret = createServerFn({ method: "POST" })
   .middleware([ensureUserMiddleware])
   .validator((data: unknown) => forms.formIdInput.parse(data))
   .handler(({ data, context: { user } }) => forms.rotateWebhookSecret(user, data));
+
+export const getFormSite = createServerFn()
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => forms.formIdInput.parse(data))
+  .handler(({ data, context: { user } }) => formSite.getFormSite(user, env as never, data.formId));
+
+export const saveFormSite = createServerFn({ method: "POST" })
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => formSite.formSiteInput.parse(data))
+  .handler(({ data, context: { user } }) => formSite.saveFormSite(user, env as never, data));

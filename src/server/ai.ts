@@ -1,9 +1,4 @@
-import {
-  aiBaseUrl,
-  createGatewayFetch,
-  integrationStatus,
-  refusalFromError,
-} from "@every-app/sdk/server";
+import { aiBaseUrl, createGatewayFetch, refusalFromError } from "@every-app/sdk/server";
 import { z } from "zod";
 import {
   QUESTION_TYPES,
@@ -13,20 +8,16 @@ import {
   type FormDefinition,
 } from "@/lib/form";
 
-const PROVIDER = "openrouter";
-const MODEL = "openai/gpt-4o-mini";
+// The workspace's default model (manifest `ai.chat`): no key of the app's own.
+const MODEL = "default";
 
 export const draftInput = z
   .object({ prompt: z.string().trim().min(10, "Describe the form in a sentence or two").max(2000) })
   .strict();
 
-/** Whether drafting is set up; when it isn't, the button stays hidden. */
-export async function aiReady(env: object): Promise<boolean> {
-  try {
-    return (await integrationStatus({ env, provider: PROVIDER })).ready;
-  } catch {
-    return false;
-  }
+/** The default model has no status call: a refusal says when it isn't set up. */
+export async function aiReady(_env: object): Promise<boolean> {
+  return true;
 }
 
 const suggestion = z.object({
@@ -60,12 +51,12 @@ export async function draftDefinition(
   let content: string;
   try {
     const fetcher = createGatewayFetch({ env });
-    const answer = await fetcher(`${aiBaseUrl(PROVIDER)}/chat/completions`, {
+    const answer = await fetcher(`${aiBaseUrl()}/chat/completions`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         model: MODEL,
-        response_format: { type: "json_object" },
+        max_tokens: 4000,
         messages: [
           { role: "system", content: INSTRUCTIONS },
           { role: "user", content: prompt },
@@ -80,7 +71,7 @@ export async function draftDefinition(
     if (refusalFromError(error)) throw new DraftError("Drafting isn't set up on your Gateway.");
     throw new DraftError("The model didn't answer. Try again.");
   }
-  const json = content.replace(/^```(?:json)?\s*|\s*```$/g, "");
+  const json = content.slice(content.indexOf("{"), content.lastIndexOf("}") + 1);
   let parsed: z.infer<typeof suggestion>;
   try {
     parsed = suggestion.parse(JSON.parse(json));

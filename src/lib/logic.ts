@@ -170,6 +170,13 @@ export function answerError(question: Question, value: AnswerValue | undefined):
       return typeof value === "string" && EMAIL.test(value.trim())
         ? null
         : "Enter an email address";
+    case "phone": {
+      // 10 to 15 digits, with or without country code, spaces and punctuation.
+      const digits = typeof value === "string" ? value.replace(/\D/g, "") : "";
+      return /^[\d\s()+.-]+$/.test(String(value).trim()) && digits.length >= 10 && digits.length <= 15
+        ? null
+        : "Enter a phone number with area code";
+    }
     case "number": {
       const n = asNumber(value);
       if (!Number.isFinite(n)) return "Enter a number";

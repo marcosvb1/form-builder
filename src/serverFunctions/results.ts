@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { env } from "cloudflare:workers";
 import { ensureUserMiddleware } from "@every-app/sdk/tanstack-start";
 import { formIdInput } from "@/server/forms";
 import * as results from "@/server/results";
@@ -6,7 +7,7 @@ import * as results from "@/server/results";
 export const getSummary = createServerFn()
   .middleware([ensureUserMiddleware])
   .validator((data: unknown) => formIdInput.parse(data))
-  .handler(({ data, context: { user } }) => results.summary(user, data));
+  .handler(({ data, context: { user } }) => results.summary(user, data, env as never));
 
 export const listResponses = createServerFn()
   .middleware([ensureUserMiddleware])

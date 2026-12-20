@@ -38,6 +38,8 @@ export const forms = sqliteTable(
     notifyEmail: integer("notify_email", { mode: "boolean" })
       .notNull()
       .default(false),
+    /** OpenAnalytics site this form counts in; null uses the organization's. */
+    analyticsSiteId: text("analytics_site_id"),
     createdAt: timestamp("created_at"),
     updatedAt: timestamp("updated_at"),
   },
@@ -84,3 +86,15 @@ export const webhookDeliveries = sqliteTable(
   },
   (t) => [index("deliveries_form").on(t.formId, t.createdAt)],
 );
+
+/**
+ * The organization's OpenAnalytics site: its script address
+ * (…/script.js?siteId=…), loaded on every public form page so the visit
+ * (link, referrer, device, place) and the submission are one visitor's.
+ */
+export const analyticsSettings = sqliteTable("analytics_settings", {
+  orgId: text("org_id").primaryKey(),
+  scriptUrl: text("script_url").notNull(),
+  updatedBy: text("updated_by").notNull(),
+  updatedAt: timestamp("updated_at"),
+});

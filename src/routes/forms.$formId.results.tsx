@@ -1,31 +1,21 @@
-import { createFileRoute, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { ConfirmDialog } from "@/client/components/ConfirmDialog";
+import { createFileRoute, getRouteApi, useNavigate } from "@tanstack/react-router";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { useState } from "react";
 import { EmptyState } from "@/client/components/EmptyState";
-import { PageHeader } from "@/client/components/PageHeader";
+import { Panel } from "@/client/components/blocks";
 import { Button } from "@/client/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/client/components/ui/card";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/client/components/ui/dialog";
-import { Spinner } from "@/client/components/ui/spinner";
-import {
   Table,
   TableBody,
-  TableCard,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/client/components/ui/table";
-import { errorMessage, formatDate } from "@/client/forms/shared";
-import { deleteResponses, getResponse, getSummary, listResponses } from "@/serverFunctions/results";
+import { ResponseDialog, seconds } from "@/client/forms/ResponseDialog";
+import { formatDate } from "@/client/forms/shared";
+import { getSummary, listResponses } from "@/serverFunctions/results";
 
 type Sort = "submittedAt" | "score" | "durationMs";
 
@@ -56,11 +46,6 @@ export const Route = createFileRoute("/forms/$formId/results")({
 });
 
 const parent = getRouteApi("/forms/$formId");
-
-function seconds(ms: number) {
-  const s = Math.round(ms / 1000);
-  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
-}
 
 function ResultsPage() {
   const form = parent.useLoaderData()!;
@@ -93,18 +78,23 @@ function ResultsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Results"
-        description={form.title}
-        actions={
-          <Button variant="outline" render={<a href={`/export/${form.id}`} download />} data-testid="download-csv">
-            <Download /> Download CSV
-          </Button>
-        }
-      />
+      <div className="flex justify-end">
+        <Button variant="outline" render={<a href={`/export/${form.id}`} download />} data-testid="download-csv">
+          <Download /> Download CSV
+        </Button>
+      </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="metrics">
-        <Metric label="Views" value={String(summary.views)} testId="metric-views" />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5" data-testid="metrics">
+        <Metric
+          label="Visitors (90 days)"
+          value={summary.visits.status === "ok" ? String(summary.visits.visitors) : "–"}
+          testId="metric-views"
+        />
+        <Metric
+          label="Started"
+          value={summary.visits.status === "ok" ? String(summary.visits.starts) : "–"}
+          testId="metric-starts"
+        />
         <Metric label="Submissions" value={String(summary.submissions)} testId="metric-submissions" />
         <Metric
           label="Completion rate"
@@ -117,6 +107,7 @@ function ResultsPage() {
           testId="metric-time"
         />
       </div>
+      <VisitsNote visits={summary.visits} />
 
       {summary.submissions === 0 ? (
         <EmptyState title="No responses yet" description="Responses appear here once people submit the form." />
@@ -182,7 +173,7 @@ function ResultsPage() {
 
           <section className="space-y-3">
             <h2 className="text-lg font-semibold">Responses</h2>
-            <TableCard>
+            <Panel padded={false} className="overflow-hidden [&_tr]:border-border">
               <Table data-testid="responses-table">
                 <TableHeader>
                   <TableRow>
@@ -215,7 +206,7 @@ function ResultsPage() {
                   ))}
                 </TableBody>
               </Table>
-            </TableCard>
+            </Panel>
             <div className="flex items-center justify-between text-sm text-muted-foreground">
               <span data-testid="page-info">
                 Page {page} of {pages} · {list.total} {list.total === 1 ? "response" : "responses"}
@@ -265,104 +256,25 @@ function Metric({ label, value, testId }: { label: string; value: string; testId
   );
 }
 
-type Detail = Awaited<ReturnType<typeof getResponse>>;
-
-function ResponseDialog({
-  formId,
-  responseId,
-  canDelete,
-  onClose,
+/** Where the visits came from, or why OpenAnalytics' numbers are missing. */
+function VisitsNote({
+  visits,
 }: {
-  formId: string;
-  responseId: string;
-  canDelete: boolean;
-  onClose: () => void;
+  visits:
+    | { status: "ok"; sources: { key: string; value: number }[]; devices: { key: string; value: number }[]; reportUrl: string }
+    | { status: "unavailable"; reason: string };
 }) {
-  const router = useRouter();
-  const [detail, setDetail] = useState<Detail | undefined>(undefined);
-  const [confirming, setConfirming] = useState(false);
-  const [pending, setPending] = useState(false);
-  useEffect(() => {
-    getResponse({ data: { formId, responseId } }).then(setDetail, () => setDetail(null));
-  }, [formId, responseId]);
-
-  if (confirming)
-    return (
-      <ConfirmDialog
-        title="Delete this response?"
-        confirmLabel="Delete"
-        destructive
-        pending={pending}
-        onClose={() => setConfirming(false)}
-        onConfirm={async () => {
-          setPending(true);
-          try {
-            await deleteResponses({ data: { formId, responseIds: [responseId] } });
-            toast.success("Response deleted");
-            onClose();
-            await router.invalidate();
-          } catch (cause) {
-            toast.error(errorMessage(cause));
-            setPending(false);
-          }
-        }}
-      >
-        It can't be recovered.
-      </ConfirmDialog>
-    );
-
+  if (visits.status !== "ok")
+    return <p className="text-sm text-muted-foreground" data-testid="visits-unavailable">{visits.reason}</p>;
+  const list = (rows: { key: string; value: number }[]) =>
+    rows.length ? rows.map((r) => `${r.key} ${r.value}`).join(" · ") : "–";
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Response</DialogTitle>
-        </DialogHeader>
-        {detail === undefined ? (
-          <Spinner />
-        ) : detail === null ? (
-          <p className="text-sm text-muted-foreground">This response was deleted.</p>
-        ) : (
-          <dl className="space-y-3 text-sm" data-testid="response-detail">
-            <div>
-              <dt className="text-muted-foreground">Submitted</dt>
-              <dd>{formatDate(detail.submittedAt)}</dd>
-            </div>
-            <div className="flex gap-8">
-              <div>
-                <dt className="text-muted-foreground">Score</dt>
-                <dd>{detail.score}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Ending</dt>
-                <dd>{detail.ending || "–"}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Time</dt>
-                <dd>{seconds(detail.durationMs)}</dd>
-              </div>
-            </div>
-            {detail.answers.map((a) => (
-              <div key={a.id}>
-                <dt className="text-muted-foreground">{a.title}</dt>
-                <dd className="break-words whitespace-pre-line">{a.value || "–"}</dd>
-              </div>
-            ))}
-            {detail.hidden.map(([name, value]) => (
-              <div key={name}>
-                <dt className="text-muted-foreground">{name}</dt>
-                <dd className="break-words">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {canDelete && detail ? (
-          <DialogFooter>
-            <Button variant="destructive" onClick={() => setConfirming(true)} data-testid="delete-response">
-              <Trash2 /> Delete
-            </Button>
-          </DialogFooter>
-        ) : null}
-      </DialogContent>
-    </Dialog>
+    <p className="text-sm text-muted-foreground" data-testid="visits-breakdown">
+      Visits measured by{" "}
+      <a className="underline underline-offset-2" href={visits.reportUrl} target="_blank" rel="noreferrer">
+        OpenAnalytics
+      </a>
+      . Sources: {list(visits.sources)}. Devices: {list(visits.devices)}.
+    </p>
   );
 }
