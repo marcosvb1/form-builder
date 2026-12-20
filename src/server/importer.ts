@@ -13,6 +13,8 @@ import {
   definitionSchema,
   newId,
   type FormDefinition,
+  cssProblem,
+  type FormLayout,
   type FormTheme,
   type Question,
   type QuestionType,
@@ -225,7 +227,7 @@ function fromHtml(html: string, url: string, sheets: string[], portuguese: boole
   if (!theme.accent && !theme.font) warnings.push("Couldn't find the form's colours or font; it keeps the app's look.");
   return {
     title,
-    definition: { ...build(title, questions, hiddenFields, redirectUrl, theme, portuguese), fieldValues },
+    definition: { ...build(title, questions, hiddenFields, redirectUrl, theme, portuguese, "page"), fieldValues },
     warnings,
     source: "html",
   };
@@ -520,8 +522,10 @@ function fromGoogleForms(html: string, portuguese: boolean): Imported {
   if (skipped) warnings.push(`${skipped} item(s) (grids, files, images or videos) aren't supported and were left out.`);
   if (!questions.length) throw new ImportError("That Google Form has no questions to copy.");
   const accent = html.match(/--gm3-sys-color-primary:\s*(#[0-9a-f]{3,6})/i)?.[1] ?? metaThemeColor(html);
-  const theme: FormTheme = { accent: hex(accent) ?? "", font: "" };
-  const definition = build(title, questions, [], "", theme, portuguese);
+  const theme: FormTheme = { accent: hex(accent) ?? "", font: "", css: "" };
+  const definition = build(title, questions, [], "", theme, portuguese, "page");
+  // A Google Form shows its title and description above the questions.
+  definition.welcome.enabled = true;
   definition.welcome.body = intro.slice(0, 2000);
   return { title, definition, warnings, source: "google_forms" };
 }
@@ -616,6 +620,7 @@ function fromTypeform(html: string, portuguese: boolean): Imported | null {
   const theme: FormTheme = {
     accent: hex(colors.button ?? colors.answer ?? "") ?? "",
     font: cleanFont(form.theme?.font ?? ""),
+    css: "",
   };
   const hidden = (form.hidden ?? [])
     .map((name) => hiddenName(name))
@@ -666,10 +671,13 @@ function build(
   redirectUrl: string,
   theme: FormTheme,
   portuguese: boolean,
+  layout: FormLayout = "steps",
 ): FormDefinition {
   return definitionSchema.parse({
+    layout,
     welcome: {
-      enabled: true,
+      // A page form opens on its questions, like the original.
+      enabled: layout === "steps",
       title: title.slice(0, 500),
       body: "",
       buttonLabel: portuguese ? "Começar" : "Start",
@@ -724,7 +732,57 @@ export function readTheme(html: string, sheets: string[]): FormTheme {
       googleFont(html) ||
       cleanFont(css.match(/\bbody\s*\{[^}]*font-family\s*:\s*([^;}]+)/i)?.[1] ?? "");
   }
-  return { accent, font };
+  return { accent, font, css: formCss(rules) };
+}
+
+// The original form's own rules, mapped onto the Form Builder's parts: the
+// fields, the labels (question titles), the choices and the submit button.
+const PARTS: { role: RegExp; not?: RegExp; target: string }[] = [
+  { role: /:checked/i, target: '[data-fb="choice"][aria-pressed="true"]' },
+  { role: /option|radio|checkbox/i, target: '[data-fb="choice"]' },
+  { role: /button|submit|btn/i, target: '[data-fb="submit"]' },
+  { role: /label/i, target: '[data-fb="label"]' },
+  {
+    role: /field-textual|elementor-field\b|wpforms-field-large|\binput\b|textarea|\bselect\b/i,
+    not: /label|option|button|submit/i,
+    target: '[data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]',
+  },
+];
+const KEPT = new Set([
+  "color", "background", "background-color", "border", "border-color", "border-width", "border-style",
+  "border-radius", "font-family", "font-weight", "font-size", "letter-spacing", "text-transform",
+  "padding", "min-height", "outline", "outline-offset", "box-shadow",
+]);
+const STATES = [":hover", ":focus"] as const;
+
+function formCss(rules: { selector: string; body: string }[]): string {
+  const out = new Map<string, Map<string, string>>();
+  for (const rule of rules) {
+    if (!/form|field|piotnet|elementor|wpforms|gform/i.test(rule.selector)) continue;
+    if (/::|:active|:disabled|:not\(/i.test(rule.selector)) continue;
+    const part = PARTS.find((p) => p.role.test(rule.selector) && !p.not?.test(rule.selector));
+    if (!part) continue;
+    const state = STATES.find((st) => rule.selector.includes(st)) ?? "";
+    if (state && part.target.includes("aria-pressed")) continue;
+    const target = part.target
+      .split(", ")
+      .map((t) => t + state)
+      .join(", ");
+    const props = out.get(target) ?? new Map<string, string>();
+    for (const declaration of rule.body.split(";")) {
+      const at = declaration.indexOf(":");
+      if (at < 0) continue;
+      const name = declaration.slice(0, at).trim().toLowerCase();
+      const value = declaration.slice(at + 1).trim();
+      if (!KEPT.has(name) || !value || /url\(|expression|var\(/i.test(value) || value.length > 200) continue;
+      props.set(name, value);
+    }
+    if (props.size) out.set(target, props);
+  }
+  const css = [...out]
+    .map(([target, props]) => `${target} {\n${[...props].map(([k, v]) => `  ${k}: ${v};`).join("\n")}\n}`)
+    .join("\n");
+  return cssProblem(css) === null ? css.slice(0, 20000) : "";
 }
 
 function googleFont(html: string): string {

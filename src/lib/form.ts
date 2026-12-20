@@ -175,13 +175,40 @@ export const fontName = z
   .trim()
   .regex(/^[A-Za-z0-9 ]{0,40}$/, "Letters, digits and spaces only");
 
+/** What custom CSS may not hold: other sheets, scripts, or a way out of its scope. */
+export function cssProblem(css: string): string | null {
+  if (/@import|<\/|expression\s*\(|javascript:|behavior\s*:/i.test(css)) return "CSS can't import, run scripts or close the style tag";
+  for (const m of css.matchAll(/url\(\s*["']?([^"')\s]*)/gi))
+    if (!/^(https:|data:image\/)/i.test(m[1]!)) return "url() may only point to https: or data:image";
+  let depth = 0;
+  for (const ch of css) {
+    if (ch === "{") depth++;
+    if (ch === "}" && --depth < 0) return "Unbalanced braces";
+  }
+  return depth === 0 ? null : "Unbalanced braces";
+}
+
+const cssText = z
+  .string()
+  .max(20000)
+  .superRefine((css, issue) => {
+    const problem = cssProblem(css);
+    if (problem) issue.addIssue({ code: "custom", message: problem });
+  });
+
 /** The look of the form's public page; empty values keep the app's own. */
 export const themeSchema = z.object({
   accent: z.union([z.literal(""), hexColor]).default(""),
   font: fontName.default(""),
+  /** Rules applied inside the form only (nested under its wrapper). */
+  css: cssText.default(""),
 });
 export type FormTheme = z.infer<typeof themeSchema>;
-const NO_THEME: FormTheme = { accent: "", font: "" };
+const NO_THEME: FormTheme = { accent: "", font: "", css: "" };
+
+/** One question per screen (steps) or every question on one page. */
+export const LAYOUTS = ["steps", "page"] as const;
+export type FormLayout = (typeof LAYOUTS)[number];
 
 export const definitionSchema = z
   .object({
@@ -198,6 +225,7 @@ export const definitionSchema = z
     /** Per hidden field: a fixed value, or the default when the link has none. */
     fieldValues: z.record(z.string(), fieldValueSchema).default({}),
     theme: themeSchema.default(NO_THEME),
+    layout: z.enum(LAYOUTS).default("steps"),
   })
   .superRefine((definition, issue) => {
     const ids = new Set<string>();

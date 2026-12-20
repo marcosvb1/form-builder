@@ -19,7 +19,7 @@ export const tools = defineTools({
   },
   create_form: {
     description:
-      "Create a form from a full definition (welcome, questions, rules, endings, hiddenFields, fieldValues: {name: {fixed, value}} for a hidden field's fixed value or default, theme: {accent #rrggbb, font}), owned by the user. Question types: short_text, long_text, email, phone, number, date, multiple_choice, dropdown, yes_no, rating, opinion_scale, statement; ids are 4-24 lowercase letters and digits. It starts as a draft unless open is true. Returns the form id and its public link path.",
+      "Create a form from a full definition (welcome, questions, rules, endings, hiddenFields, fieldValues: {name: {fixed, value}} for a hidden field's fixed value or default, theme: {accent #rrggbb, font, css: rules scoped to the form, on [data-fb=label|choice|submit] and [data-slot=input|textarea|select-trigger]}, layout: steps (one question per screen, default) or page (all on one page)), owned by the user. Question types: short_text, long_text, email, phone, number, date, multiple_choice, dropdown, yes_no, rating, opinion_scale, statement; ids are 4-24 lowercase letters and digits. It starts as a draft unless open is true. Returns the form id and its public link path.",
     risk: "write",
     input: z
       .object({
@@ -48,7 +48,7 @@ export const tools = defineTools({
   },
   import_form: {
     description:
-      "Copy a form from a public web page into a new draft owned by the user: a WordPress/Elementor/Piotnet or any HTML <form>, a Google Form (…/viewform) or a Typeform link. It copies the questions, types, required flags, options, hidden fields, the redirect after submitting, and the closest accent colour and font. Logic and integrations aren't copied; warnings says what was left out. Returns the new form's id, link and warnings.",
+      "Copy a form from a public web page into a new draft owned by the user: a WordPress/Elementor/Piotnet or any HTML <form>, a Google Form (…/viewform) or a Typeform link. It copies the questions, types, required flags, options, hidden fields, the redirect after submitting, the closest accent colour and font, the form's CSS (fields, labels, choices, button) and a single-page layout for web forms. Logic and integrations aren't copied; warnings says what was left out. Returns the new form's id, link and warnings.",
     risk: "write",
     input: importer.importInput,
     handler: async (input, { user }) => {

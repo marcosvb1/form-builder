@@ -38,7 +38,9 @@ export function Runner({
   onEvent?: (name: "form_start" | "form_submit", props: Record<string, string | number>) => void;
 }) {
   const live = slug !== undefined;
-  const first: Screen = definition.welcome.enabled
+  // On one page the welcome is the page's heading, not a screen of its own.
+  const pageMode = definition.layout === "page";
+  const first: Screen = definition.welcome.enabled && !(pageMode && definition.questions.length)
     ? { kind: "welcome" }
     : definition.questions.length
       ? { kind: "question", index: 0 }
@@ -47,6 +49,7 @@ export function Runner({
   const [history, setHistory] = useState<number[]>([]);
   const [answers, setAnswers] = useState<Answers>({});
   const [error, setError] = useState<string | null>(null);
+  const [pageErrors, setPageErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const startedAt = useRef(Date.now());
 
@@ -103,6 +106,9 @@ export function Runner({
             return;
           }
           setScreen({ kind: "ending", endingId: body.endingId ?? null, score: body.score ?? 0 });
+        } else if (answer.status === 422 && body.errors && pageMode) {
+          setPageErrors(body.errors);
+          scrollToQuestion(Object.keys(body.errors)[0]);
         } else if (answer.status === 422 && body.errors) {
           const index = definition.questions.findIndex((q) => body.errors![q.id]);
           if (index >= 0) {
@@ -122,15 +128,17 @@ export function Runner({
         setSubmitting(false);
       }
     },
-    [live, slug, definition, answers, hidden, onePerBrowser, onEvent],
+    [live, slug, definition, answers, hidden, onePerBrowser, onEvent, pageMode],
   );
 
   const started = useRef(false);
   useEffect(() => {
     if (!live || started.current || screen.kind !== "question") return;
+    // On one page the form starts with the first answer, not on arrival.
+    if (pageMode && !Object.keys(answers).length) return;
     started.current = true;
     onEvent?.("form_start", {});
-  }, [live, screen.kind, onEvent]);
+  }, [live, screen.kind, onEvent, pageMode, answers]);
 
   const next = useCallback(() => {
     if (submitting) return;
@@ -170,6 +178,8 @@ export function Runner({
   };
 
   useEffect(() => {
+    // A page form sends only from its button.
+    if (pageMode) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
       const target = event.target as HTMLElement | null;
@@ -182,7 +192,30 @@ export function Runner({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [next]);
+  }, [next, pageMode]);
+
+  const visible = pageMode ? walk(definition, answers).path : [];
+  const setAnswer = (id: string, value: AnswerValue | undefined) =>
+    setAnswers((a) => {
+      const copy = { ...a };
+      if (value === undefined) delete copy[id];
+      else copy[id] = value;
+      return copy;
+    });
+  const submitPage = () => {
+    if (submitting) return;
+    const shown = definition.questions.filter((q) => visible.includes(q.id));
+    const problems: Record<string, string> = {};
+    for (const question of shown) {
+      const problem = answerError(question, answers[question.id]);
+      if (problem) problems[question.id] = problem;
+    }
+    setPageErrors(problems);
+    setError(null);
+    const firstProblem = shown.find((q) => problems[q.id]);
+    if (firstProblem) return scrollToQuestion(firstProblem.id);
+    void finish(walk(definition, answers).endingId);
+  };
 
   const total = definition.questions.length;
   const progress =
@@ -190,7 +223,7 @@ export function Runner({
 
   return (
     <div className="space-y-6" data-testid="runner">
-      {screen.kind === "question" || screen.kind === "ending" ? (
+      {!pageMode && (screen.kind === "question" || screen.kind === "ending") ? (
         <Progress value={progress} aria-label="Progress" />
       ) : null}
       <Card>
@@ -201,13 +234,56 @@ export function Runner({
               {definition.welcome.body ? (
                 <p className="whitespace-pre-line text-muted-foreground">{fill(definition.welcome.body)}</p>
               ) : null}
-              <Button onClick={next} data-testid="start">
+              <Button onClick={next} data-testid="start" data-fb="submit">
                 {definition.welcome.buttonLabel || "Start"}
               </Button>
             </div>
           ) : null}
 
-          {screen.kind === "question" ? (
+          {pageMode && screen.kind === "question" ? (
+            <div className="space-y-8" data-testid="page-form">
+              {definition.welcome.enabled && (definition.welcome.title || definition.welcome.body) ? (
+                <div className="space-y-2">
+                  {definition.welcome.title ? (
+                    <h2 className="text-2xl font-semibold tracking-tight">{fill(definition.welcome.title)}</h2>
+                  ) : null}
+                  {definition.welcome.body ? (
+                    <p className="whitespace-pre-line text-muted-foreground">{fill(definition.welcome.body)}</p>
+                  ) : null}
+                </div>
+              ) : null}
+              {definition.questions
+                .filter((q) => visible.includes(q.id))
+                .map((question, i) => (
+                  <QuestionScreen
+                    key={question.id}
+                    autoFocus={false}
+                    number={i + 1}
+                    question={question}
+                    title={fill(question.title)}
+                    description={fill(question.description)}
+                    value={answers[question.id]}
+                    error={pageErrors[question.id] ?? null}
+                    onChange={(value) => {
+                      setPageErrors(({ [question.id]: _, ...rest }) => rest);
+                      setAnswer(question.id, value);
+                    }}
+                  />
+                ))}
+              <div className="space-y-2">
+                <Button className="w-full sm:w-auto" onClick={submitPage} pending={submitting} data-testid="submit-page" data-fb="submit">
+                  {submitLabel(definition)}
+                </Button>
+                {error ? (
+                  <p role="alert" className="text-sm text-destructive">
+                    {error}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          {!pageMode && screen.kind === "question" ? (
             <QuestionScreen
               key={definition.questions[screen.index]!.id}
               number={screen.index + 1}
@@ -254,12 +330,12 @@ export function Runner({
             </p>
           ) : null}
 
-          {screen.kind === "question" ? (
+          {!pageMode && screen.kind === "question" ? (
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="outline" onClick={back} aria-label="Back" disabled={!history.length && !definition.welcome.enabled}>
                 <ArrowLeft />
               </Button>
-              <Button onClick={next} pending={submitting} data-testid="next">
+              <Button onClick={next} pending={submitting} data-testid="next" data-fb="submit">
                 {nextStep(definition, screen.index, answers).kind === "ending" ? "Submit" : "Next"}
                 <ArrowRight />
               </Button>
@@ -270,6 +346,16 @@ export function Runner({
       </Card>
     </div>
   );
+}
+
+/** "Enviar" for a form whose ending speaks Portuguese, else "Submit". */
+function submitLabel(definition: FormDefinition) {
+  return /obrigad|enviar|resposta/i.test(definition.endings[0]?.title ?? "") ? "Enviar" : "Submit";
+}
+
+function scrollToQuestion(id: string | undefined) {
+  if (!id) return;
+  document.querySelector(`[data-question-id="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 function doneKey(slug: string) {
@@ -293,7 +379,9 @@ function QuestionScreen({
   value,
   error,
   onChange,
+  autoFocus = true,
 }: {
+  autoFocus?: boolean;
   number: number;
   question: Question;
   title: string;
@@ -304,16 +392,16 @@ function QuestionScreen({
 }) {
   const inputId = `answer-${question.id}`;
   return (
-    <div className="space-y-4" data-testid="question-screen">
+    <div className="space-y-4" data-testid="question-screen" data-question-id={question.id}>
       <div className="space-y-1">
-        <label htmlFor={inputId} className="block text-xl font-medium">
+        <label htmlFor={inputId} className="block text-xl font-medium" data-fb="label">
           <span className="mr-2 text-muted-foreground">{number}.</span>
           {title}
           {question.required ? <span className="text-destructive"> *</span> : null}
         </label>
         {description ? <p className="whitespace-pre-line text-muted-foreground">{description}</p> : null}
       </div>
-      <AnswerInput id={inputId} question={question} value={value} onChange={onChange} />
+      <AnswerInput id={inputId} question={question} value={value} onChange={onChange} autoFocus={autoFocus} />
       {error ? (
         <p role="alert" className="text-sm text-destructive" data-testid="answer-error">
           {error}
@@ -328,11 +416,13 @@ function AnswerInput({
   question,
   value,
   onChange,
+  autoFocus,
 }: {
   id: string;
   question: Question;
   value: AnswerValue | undefined;
   onChange: (value: AnswerValue | undefined) => void;
+  autoFocus: boolean;
 }) {
   const text = typeof value === "string" ? value : typeof value === "number" ? String(value) : "";
   const setText = (next: string) => onChange(next === "" ? undefined : next);
@@ -340,14 +430,14 @@ function AnswerInput({
     case "statement":
       return null;
     case "short_text":
-      return <Input id={id} autoFocus value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} />;
+      return <Input id={id} autoFocus={autoFocus} value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} />;
     case "email":
-      return <Input id={id} autoFocus type="email" value={text} onChange={(e) => setText(e.target.value)} />;
+      return <Input id={id} autoFocus={autoFocus} type="email" value={text} onChange={(e) => setText(e.target.value)} />;
     case "phone":
       return (
         <Input
           id={id}
-          autoFocus
+          autoFocus={autoFocus}
           type="tel"
           inputMode="tel"
           autoComplete="tel"
@@ -358,14 +448,14 @@ function AnswerInput({
         />
       );
     case "date":
-      return <Input id={id} autoFocus type="date" value={text} onChange={(e) => setText(e.target.value)} />;
+      return <Input id={id} autoFocus={autoFocus} type="date" value={text} onChange={(e) => setText(e.target.value)} />;
     case "long_text":
-      return <Textarea id={id} autoFocus rows={4} value={text} onChange={(e) => setText(e.target.value)} />;
+      return <Textarea id={id} autoFocus={autoFocus} rows={4} value={text} onChange={(e) => setText(e.target.value)} />;
     case "number":
       return (
         <Input
           id={id}
-          autoFocus
+          autoFocus={autoFocus}
           type="number"
           inputMode="decimal"
           min={question.min ?? undefined}
@@ -525,6 +615,7 @@ function ChoiceButton({
       variant={selected ? "default" : "outline"}
       aria-pressed={selected}
       data-choice=""
+      data-fb="choice"
       onClick={onClick}
       className={cn("justify-start", className)}
     >

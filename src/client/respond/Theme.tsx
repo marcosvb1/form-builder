@@ -1,5 +1,18 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { FormTheme } from "@/lib/form";
+import { cssProblem, type FormTheme } from "@/lib/form";
+
+const GENERIC = /^(inherit|initial|unset|sans-serif|serif|monospace|cursive|system-ui|-apple-system)$/i;
+
+/** Google Fonts to load: the theme's font and the first family each CSS rule names. */
+function fontsOf(theme: FormTheme | undefined): string[] {
+  const names = new Set<string>();
+  if (theme?.font) names.add(theme.font);
+  for (const m of (theme?.css ?? "").matchAll(/font-family\s*:\s*([^;}]+)/gi)) {
+    const first = m[1]!.replace(/!important/i, "").split(",")[0]!.trim().replace(/^["']|["']$/g, "");
+    if (first && !GENERIC.test(first) && /^[A-Za-z0-9 ]{1,40}$/.test(first)) names.add(first);
+  }
+  return [...names].slice(0, 4);
+}
 
 /** Black or white, whichever reads better on the colour. */
 function readableOn(colour: string): string {
@@ -26,14 +39,20 @@ export function ThemeScope({ theme, children }: { theme?: FormTheme; children: R
     style["--ds-font"] = family;
     style.fontFamily = family;
   }
+  const fonts = fontsOf(theme);
+  const css = theme?.css && cssProblem(theme.css) === null ? theme.css : "";
   return (
-    <div style={style as CSSProperties}>
-      {theme?.font ? (
+    <div style={style as CSSProperties} className="fb-custom">
+      {fonts.length ? (
         <link
           rel="stylesheet"
-          href={`https://fonts.googleapis.com/css2?family=${encodeURIComponent(theme.font).replace(/%20/g, "+")}:wght@400;500;600;700&display=swap`}
+          href={`https://fonts.googleapis.com/css2?${fonts
+            .map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}:wght@400;500;600;700;800`)
+            .join("&")}&display=swap`}
         />
       ) : null}
+      {/* Nested under the wrapper, so the rules reach only this form. */}
+      {css ? <style>{`.fb-custom {\n${css}\n}`}</style> : null}
       {children}
     </div>
   );

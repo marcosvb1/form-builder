@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { cleanFont, formStylesheets, hex, hiddenName, parseImport, readTheme, safeUrl } from "./importer";
+import { cssProblem } from "@/lib/form";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 
@@ -22,7 +23,17 @@ describe("import from an HTML page (Piotnet / WordPress)", () => {
     expect(result.definition.fieldValues).toEqual({ origem: { fixed: true, value: "LP Extensivo 2027" } });
     expect(endings[0]!.redirectUrl).toBe("https://passeimed.com.br/confirmacao-2027/");
     expect(welcome.buttonLabel).toBe("Começar");
-    expect(result.definition.theme).toEqual({ accent: "#5b3fd9", font: "Montserrat" });
+    expect(result.definition.theme).toMatchObject({ accent: "#5b3fd9", font: "Montserrat" });
+    // A web form keeps its one-page layout and the look of its fields, labels, choices and button.
+    expect(result.definition.layout).toBe("page");
+    expect(result.definition.welcome.enabled).toBe(false);
+    const css = result.definition.theme.css;
+    expect(css).toContain('[data-fb="label"] {');
+    expect(css).toContain("font-family: 'Anton',sans-serif !important;");
+    expect(css).toContain("border-radius: 16px !important;");
+    expect(css).toContain('[data-fb="choice"][aria-pressed="true"] {');
+    expect(css).toContain('[data-fb="submit"]:hover {');
+    expect(cssProblem(css)).toBeNull();
   });
 
   it("reads the colour from the form's own stylesheet and the font from the site kit", () => {
@@ -38,7 +49,7 @@ describe("import from an HTML page (Piotnet / WordPress)", () => {
     ]);
     expect(hiddenFields).toEqual(["placement", "segment"]);
     expect(result.definition.endings[0]!.redirectUrl).toBe("https://passeimed.com.br/confirmacao-lp-extensivo");
-    expect(result.definition.theme).toEqual({ accent: "#09e006", font: "Poppins" });
+    expect(result.definition.theme).toMatchObject({ accent: "#09e006", font: "Poppins" });
     const sheets = formStylesheets(html, new URL("https://passeimed.com.br/visita-guiada-extensivo/"));
     expect(sheets.map((u) => u.pathname)).toContain("/wp-content/uploads/piotnetforms/css/3307.css");
   });
@@ -132,7 +143,8 @@ describe("import from Typeform", () => {
       ["multiple_choice", "Plan"],
     ]);
     expect(result.definition.hiddenFields).toEqual(["partner"]);
-    expect(result.definition.theme).toEqual({ accent: "#0445af", font: "Karla" });
+    expect(result.definition.theme).toEqual({ accent: "#0445af", font: "Karla", css: "" });
+    expect(result.definition.layout).toBe("steps");
     expect(result.definition.welcome).toMatchObject({ title: "Hi!", buttonLabel: "Go" });
     expect(result.definition.endings[0]!.redirectUrl).toBe("https://example.com/thanks");
   });
@@ -149,7 +161,7 @@ describe("helpers", () => {
     expect(hex("#ABC")).toBe("#aabbcc");
     expect(cleanFont(`"Plus Jakarta Sans", sans-serif !important`)).toBe("Plus Jakarta Sans");
     expect(cleanFont("inherit")).toBe("");
-    expect(readTheme(`<meta name="theme-color" content="#123456">`, [])).toEqual({ accent: "#123456", font: "" });
+    expect(readTheme(`<meta name="theme-color" content="#123456">`, [])).toEqual({ accent: "#123456", font: "", css: "" });
   });
 });
 

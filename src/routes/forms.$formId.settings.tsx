@@ -11,8 +11,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cli
 import { Input } from "@/client/components/ui/input";
 import { Label } from "@/client/components/ui/label";
 import { Switch } from "@/client/components/ui/switch";
+import { Textarea } from "@/client/components/ui/textarea";
 import { errorMessage, formatDate, type FormStatus } from "@/client/forms/shared";
-import { TRACKING_FIELDS, fontName, hexColor, hiddenFieldName } from "@/lib/form";
+import { TRACKING_FIELDS, cssProblem, fontName, hexColor, hiddenFieldName } from "@/lib/form";
 import {
   getForm,
   getFormSite,
@@ -187,19 +188,24 @@ function StatusCard({ form }: { form: FormData }) {
 
 function LookCard({ form }: { form: FormData }) {
   const action = useAction();
-  const [accent, setAccent] = useState(form.definition.theme.accent);
-  const [font, setFont] = useState(form.definition.theme.font);
+  const theme = form.definition.theme;
+  const [accent, setAccent] = useState(theme.accent);
+  const [font, setFont] = useState(theme.font);
+  const [css, setCss] = useState(theme.css);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
-    setAccent(form.definition.theme.accent);
-    setFont(form.definition.theme.font);
-  }, [form.definition.theme.accent, form.definition.theme.font]);
-  const save = (theme: { accent: string; font: string }) => {
-    if (theme.accent && !hexColor.safeParse(theme.accent).success) return setProblem("Use a colour like #5b3fd9");
-    if (!fontName.safeParse(theme.font).success) return setProblem("Font: letters, digits and spaces only");
+    setAccent(theme.accent);
+    setFont(theme.font);
+    setCss(theme.css);
+  }, [theme.accent, theme.font, theme.css]);
+  const save = (next: { accent: string; font: string; css: string }) => {
+    if (next.accent && !hexColor.safeParse(next.accent).success) return setProblem("Use a colour like #5b3fd9");
+    if (!fontName.safeParse(next.font).success) return setProblem("Font: letters, digits and spaces only");
+    const cssIssue = next.css.length > 20000 ? "CSS is too long (20,000 characters at most)" : cssProblem(next.css);
+    if (cssIssue) return setProblem(`CSS: ${cssIssue}`);
     setProblem(null);
     void action.run(
-      () => saveDefinition({ data: { formId: form.id, definition: { ...form.definition, theme } } }),
+      () => saveDefinition({ data: { formId: form.id, definition: { ...form.definition, theme: next } } }),
       "Look saved",
     );
   };
@@ -208,42 +214,66 @@ function LookCard({ form }: { form: FormData }) {
       <CardHeader>
         <CardTitle>Look</CardTitle>
         <CardDescription>
-          The accent colour and font of the public page. Empty keeps the app&apos;s own.
+          The accent colour, font and CSS of the public page. Empty keeps the app&apos;s own. Importing a form fills
+          these from its site.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form
-          className="flex flex-wrap items-end gap-3"
+          className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
-            save({ accent: accent.trim().toLowerCase(), font: font.trim() });
+            save({ accent: accent.trim().toLowerCase(), font: font.trim(), css: css.trim() });
           }}
         >
-          <div className="space-y-1.5">
-            <Label htmlFor="theme-accent">Accent colour</Label>
-            <div className="flex items-center gap-2">
-              <input
-                type="color"
-                aria-label="Pick the accent colour"
-                className="size-9 cursor-pointer rounded-md border border-border bg-transparent"
-                value={accent || "#4a5fc1"}
-                onChange={(e) => setAccent(e.target.value)}
-              />
-              <Input id="theme-accent" className="w-28" placeholder="#5b3fd9" value={accent} maxLength={7} onChange={(e) => setAccent(e.target.value)} />
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="theme-accent">Accent colour</Label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  aria-label="Pick the accent colour"
+                  className="size-9 cursor-pointer rounded-md border border-border bg-transparent"
+                  value={accent || "#4a5fc1"}
+                  onChange={(e) => setAccent(e.target.value)}
+                />
+                <Input id="theme-accent" className="w-28" placeholder="#5b3fd9" value={accent} maxLength={7} onChange={(e) => setAccent(e.target.value)} />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="theme-font">Font (Google Fonts)</Label>
+              <Input id="theme-font" className="w-48" placeholder="Montserrat" value={font} maxLength={40} onChange={(e) => setFont(e.target.value)} />
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="theme-font">Font (Google Fonts)</Label>
-            <Input id="theme-font" className="w-48" placeholder="Montserrat" value={font} maxLength={40} onChange={(e) => setFont(e.target.value)} />
+            <Label htmlFor="theme-css">Custom CSS</Label>
+            <Textarea
+              id="theme-css"
+              rows={10}
+              className="font-mono text-xs"
+              spellCheck={false}
+              placeholder={'[data-fb="submit"] { border-radius: 999px; }'}
+              value={css}
+              onChange={(e) => setCss(e.target.value)}
+              data-testid="theme-css"
+            />
+            <p className="text-xs text-muted-foreground">
+              Applies only inside the form. Parts: <code>[data-fb=&quot;label&quot;]</code> (question),{" "}
+              <code>[data-slot=&quot;input&quot;]</code>, <code>[data-slot=&quot;textarea&quot;]</code>,{" "}
+              <code>[data-fb=&quot;choice&quot;]</code> (selected: <code>[aria-pressed=&quot;true&quot;]</code>),{" "}
+              <code>[data-fb=&quot;submit&quot;]</code>. Fonts named here load from Google Fonts.
+            </p>
           </div>
-          <Button type="submit" variant="outline" pending={action.pending}>
-            Save
-          </Button>
-          {accent || font ? (
-            <Button type="button" variant="ghost" onClick={() => save({ accent: "", font: "" })}>
-              Reset
+          <div className="flex gap-2">
+            <Button type="submit" variant="outline" pending={action.pending}>
+              Save
             </Button>
-          ) : null}
+            {accent || font || css ? (
+              <Button type="button" variant="ghost" onClick={() => save({ accent: "", font: "", css: "" })}>
+                Reset
+              </Button>
+            ) : null}
+          </div>
         </form>
         {problem ? <p className="mt-2 text-sm text-destructive">{problem}</p> : null}
       </CardContent>

@@ -33,3 +33,14 @@ describe("phone question", () => {
     expect(answerError(phone, "abc 1234567890")).not.toBeNull();
   });
 });
+
+describe("custom CSS", () => {
+  it("keeps rules for the form and refuses ways out", async () => {
+    const { cssProblem } = await import("./form");
+    expect(cssProblem('[data-fb="submit"] { border-radius: 999px; background: url(https://x.example/a.png); }')).toBeNull();
+    expect(cssProblem("@import url(https://evil.example/x.css);")).not.toBeNull();
+    expect(cssProblem("a { background: url(http://x.example/a.png) }")).not.toBeNull();
+    expect(cssProblem("} body { display: none }")).not.toBeNull();
+    expect(cssProblem("a { color: red } </style><script>")).not.toBeNull();
+  });
+});
