@@ -199,4 +199,11 @@ describe("the form's CSS", () => {
     ]).css;
     expect(css).toBe('[data-fb="submit"] {\n  background: #5b3fd9;\n  border: 0;\n}\n[data-fb="submit"]:hover {\n  color: #fff;\n}');
   });
+
+  it("leaves out the icon inside the button", () => {
+    const css = readTheme("", [
+      "#piotnetforms .p1 .piotnetforms-button-icon{font-size:12px} #piotnetforms .p1 .piotnetforms-button{background-color:#09e006}",
+    ]).css;
+    expect(css).toBe('[data-fb="submit"] {\n  background-color: #09e006;\n}');
+  });
 });

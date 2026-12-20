@@ -800,6 +800,8 @@ function formCss(rules: { selector: string; body: string }[]): string {
   for (const rule of rules) {
     if (!/form|field|piotnet|elementor|wpforms|gform/i.test(rule.selector)) continue;
     if (/::|:active|:disabled|:not\(/i.test(rule.selector)) continue;
+    // An icon, spinner or image inside the button or field is not the part itself.
+    if (/(icon|spinner|loader|svg|img)[\w-]*\s*(,|$)/i.test(rule.selector)) continue;
     const part = PARTS.find((p) => p.role.test(rule.selector) && !p.not?.test(rule.selector));
     if (!part) continue;
     const state = STATES.find((st) => rule.selector.includes(st)) ?? "";
