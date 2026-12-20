@@ -23,7 +23,7 @@ export const renameInput = z
 export const listInput = z
   .object({ all: z.boolean().default(false), brand: brandFilterInput })
   .strict();
-/** A marca é uma etiqueta: filtra e agrupa, não muda quem vê o form. */
+/** A empresa é uma etiqueta: filtra e agrupa, não muda quem vê o form. */
 export const brandUpdateInput = z.object({ formId, brand: brandInput }).strict();
 export const saveDefinitionInput = z
   .object({ formId, definition: definitionSchema })

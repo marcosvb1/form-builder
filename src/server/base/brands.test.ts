@@ -33,8 +33,8 @@ const ids = async (filter: Parameters<typeof brandWhere>[1]) =>
       .orderBy(assets.id)
   ).map((r) => r.id);
 
-describe("marca como etiqueta", () => {
-  it("filtra por marca, sem marca e todas", async () => {
+describe("empresa como etiqueta", () => {
+  it("filtra por empresa, sem empresa e todas", async () => {
     expect(await ids("passei")).toEqual(["a"]);
     expect(await ids("none")).toEqual(["c"]);
     expect(await ids(undefined)).toEqual(["a", "b", "c"]);

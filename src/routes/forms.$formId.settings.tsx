@@ -197,8 +197,8 @@ function BrandCard({ form }: { form: FormData }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Marca</CardTitle>
-        <CardDescription>A label for filtering and grouping forms. It doesn&apos;t change who can see the form.</CardDescription>
+        <CardTitle>Empresa</CardTitle>
+        <CardDescription>A label for filtering and grouping forms by company. It doesn&apos;t change who can see the form.</CardDescription>
       </CardHeader>
       <CardContent>
         <form
@@ -207,12 +207,12 @@ function BrandCard({ form }: { form: FormData }) {
             event.preventDefault();
             void action.run(
               () => updateFormBrand({ data: { formId: form.id, brand: brand } }),
-              "Brand saved",
+              "Company saved",
             );
           }}
         >
           <div className="grid gap-2">
-            <Label htmlFor="form-brand">Marca</Label>
+            <Label htmlFor="form-brand">Empresa</Label>
             <BrandSelect id="form-brand" wrapperClassName="w-60" value={brand} onValueChange={setBrand} />
           </div>
           <Button type="submit" pending={action.pending} data-testid="save-brand">

@@ -37,13 +37,13 @@ import {
 } from "@/serverFunctions/forms";
 
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>): { all?: boolean; marca?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { all?: boolean; empresa?: string } => ({
     all: search.all === true || search.all === "true" ? true : undefined,
-    marca: typeof search.marca === "string" && search.marca ? search.marca : undefined,
+    empresa: typeof search.empresa === "string" && search.empresa ? search.empresa : undefined,
   }),
-  loaderDeps: ({ search }) => ({ all: search.all ?? false, marca: search.marca }),
+  loaderDeps: ({ search }) => ({ all: search.all ?? false, empresa: search.empresa }),
   loader: ({ deps }) =>
-    getFormsPage({ data: { all: deps.all, brand: deps.marca } }),
+    getFormsPage({ data: { all: deps.all, brand: deps.empresa } }),
   head: () => ({ meta: [{ title: "Forms" }] }),
   component: FormsPage,
 });
@@ -57,7 +57,7 @@ type Dialog =
 
 function FormsPage() {
   const { forms, isAdmin, aiOn } = Route.useLoaderData();
-  const { all, marca } = Route.useSearch();
+  const { all, empresa } = Route.useSearch();
   const router = useRouter();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -111,12 +111,12 @@ function FormsPage() {
             ]}
             value={all ? "all" : "mine"}
             showLabels
-            onChange={(value) => navigate({ to: "/", search: { all: value === "all" ? true : undefined, marca } })}
+            onChange={(value) => navigate({ to: "/", search: { all: value === "all" ? true : undefined, empresa } })}
           />
         ) : null}
         <BrandFilter
-          value={marca}
-          onValueChange={(value) => navigate({ to: "/", search: { all, marca: value } })}
+          value={empresa}
+          onValueChange={(value) => navigate({ to: "/", search: { all, empresa: value } })}
         />
       </div>
 
@@ -128,8 +128,8 @@ function FormsPage() {
 
       {forms.length === 0 ? (
         <EmptyState
-          title={marca ? "No forms for this brand" : "No forms yet"}
-          description={marca ? "Pick another brand or set a brand in a form's settings." : "Create one and it will appear here."}
+          title={empresa ? "No forms for this company" : "No forms yet"}
+          description={empresa ? "Pick another company, or set the company in a form's settings." : "Create one and it will appear here."}
           action={
             <Button onClick={() => setDialog({ kind: "new" })}>
               <Plus /> New form
@@ -143,7 +143,7 @@ function FormsPage() {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="hidden md:table-cell">Marca</TableHead>
+                <TableHead className="hidden md:table-cell">Empresa</TableHead>
                 <TableHead className="text-right">Responses</TableHead>
                 <TableHead className="hidden sm:table-cell">{all ? "Owner" : "Updated"}</TableHead>
                 <TableHead className="w-10" />
@@ -209,7 +209,7 @@ function FormsPage() {
           submitLabel="Create"
           initial=""
           withBrand
-          initialBrand={marca && marca !== "none" ? marca : null}
+          initialBrand={empresa && empresa !== "none" ? empresa : null}
           pending={pending}
           error={error}
           onClose={() => setDialog(null)}
@@ -321,7 +321,7 @@ function TitleDialog({
         <Input id="form-title" autoFocus value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
         {withBrand ? (
           <div className="grid gap-2 pt-2">
-            <Label htmlFor="form-brand">Marca</Label>
+            <Label htmlFor="form-brand">Empresa</Label>
             <BrandSelect id="form-brand" value={brand} onValueChange={setBrand} />
           </div>
         ) : null}

@@ -1,20 +1,20 @@
 // Base dos apps (design-system/base). Não edite no app: mude no design-system
 // e rode `bash sync.sh --base <app>` de novo.
 //
-// As marcas do MV, iguais em todos os apps. A marca é uma ETIQUETA nos ativos
+// As empresas do MV, iguais em todos os apps. A empresa é uma ETIQUETA nos ativos
 // do app (form, site, conta do GA4, link, automação): serve para filtrar,
 // agrupar e somar. Ela não dá nem tira acesso; quem abre o app é o grupo do
 // Gateway e o nível de acesso é do app.
 //
 // Os ids são estáveis: ficam gravados na coluna `brand_id` dos apps. Para
-// renomear, mude só o `name`. Para tirar uma marca, deixe-a com
+// renomear, mude só o `name`. Para tirar uma empresa, deixe-a com
 // `retired: true` (as linhas antigas continuam mostrando o nome).
 
 export interface Brand {
   /** Fica gravado em `brand_id`. Nunca muda. */
   readonly id: string;
   readonly name: string;
-  /** Domínios da marca; subdomínios contam (lp.pontueidados.com.br é Pontuei). */
+  /** Domínios da empresa; subdomínios contam (lp.pontueidados.com.br é Pontuei). */
   readonly domains: readonly string[];
   /** Arquivo em `public/brands/`, quando há. */
   readonly logo?: string;
@@ -76,7 +76,7 @@ export type BrandId = (typeof BRANDS)[number]["id"];
 
 export const BRAND_IDS = BRANDS.map((b) => b.id) as [BrandId, ...BrandId[]];
 
-/** As marcas que aparecem no seletor (sem as aposentadas). */
+/** As empresas que aparecem no seletor (sem as aposentadas). */
 export const ACTIVE_BRANDS: readonly Brand[] = (BRANDS as readonly Brand[]).filter(
   (b) => !b.retired,
 );
@@ -89,15 +89,15 @@ export function brandOf(id: string | null | undefined): Brand | undefined {
   return id ? (BRANDS as readonly Brand[]).find((b) => b.id === id) : undefined;
 }
 
-/** O nome para mostrar; `Sem marca` quando não há. Id desconhecido aparece como está. */
+/** O nome para mostrar; `Sem empresa` quando não há. Id desconhecido aparece como está. */
 export function brandName(id: string | null | undefined): string {
-  if (!id) return "Sem marca";
+  if (!id) return "Sem empresa";
   return brandOf(id)?.name ?? id;
 }
 
 /**
- * A marca de um endereço (host ou URL), pelo domínio ou subdomínio. Use para
- * sugerir a marca de um site, de um link ou de um form importado.
+ * A empresa de um endereço (host ou URL), pelo domínio ou subdomínio. Use para
+ * sugerir a empresa de um site, de um link ou de um form importado.
  */
 export function brandForHost(hostOrUrl: string | null | undefined): Brand | undefined {
   if (!hostOrUrl) return undefined;

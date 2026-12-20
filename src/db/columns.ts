@@ -66,8 +66,8 @@ export const baseColumns = () => ({
 export const ownedColumns = () => ({ ...baseColumns(), ownerId: ownerId() });
 
 /**
- * A marca do ativo (etiqueta): um id de `src/lib/brands.ts`, ou null para
- * "Sem marca". Não dá acesso a ninguém; serve para filtrar e agrupar. Sem
- * enum no banco: a lista de marcas muda sem migration.
+ * A empresa do ativo (etiqueta): um id de `src/lib/brands.ts`, ou null para
+ * "Sem empresa". Não dá acesso a ninguém; serve para filtrar e agrupar. Sem
+ * enum no banco: a lista de empresas muda sem migration.
  */
 export const brandId = () => text("brand_id");

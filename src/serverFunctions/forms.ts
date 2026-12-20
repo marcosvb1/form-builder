@@ -46,7 +46,7 @@ export const importForm = createServerFn({ method: "POST" })
   .handler(async ({ data, context: { user } }) => {
     await rememberUser(user);
     const imported = await cssReview.reviewImported(env, await importer.importFromUrl(data.url), data.url);
-    // A marca do site de onde veio o form, quando o domínio é de uma das marcas.
+    // A empresa do site de onde veio o form, quando o domínio é de uma delas.
     const brand = brandForHost(data.url)?.id ?? null;
     const { id } = await forms.createForm(user, imported.title, imported.definition, brand);
     return { id, warnings: imported.warnings, questions: imported.definition.questions.length };

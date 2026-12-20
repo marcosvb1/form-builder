@@ -41,7 +41,7 @@ export const forms = sqliteTable(
       .default(false),
     /** OpenAnalytics site this form counts in; null uses the organization's. */
     analyticsSiteId: text("analytics_site_id"),
-    /** Marca do form (etiqueta da lista do design system); nula = sem marca. Não muda acesso. */
+    /** Empresa do form (etiqueta da lista do design system); nula = sem empresa. Não muda acesso. */
     brandId: brandId(),
     createdAt: timestamp("created_at"),
     updatedAt: timestamp("updated_at"),
