@@ -20,6 +20,7 @@ The form has only these parts; a rule for anything else matches nothing and must
 - [data-fb="submit"]: the submit and next buttons
 The goal is that the form looks like the original site's form on a computer screen.
 Values must work without the site: never var(), write the variable's value from the Variables line instead (or leave the property out); never inherit, initial or unset.
+When original rules conflict, the more specific selector wins (an id or more classes), then the later rule; a generic site-wide button or kit rule loses to the form's own rule. When you can't tell which wins, leave the property out rather than guess.
 Sizes in vw or vh change with the window: write px instead (about 1vw = 14px on a laptop).
 Leave out the site's layout hacks: widths, max-widths, positions, offsets, and zero paddings or margins on fields. Keep a field's padding only when the original sets a real one.
 Rules: one rule per part (plus :hover or :focus only where something changes); no property set twice or overridden by a later shorthand; no icon, spinner or wrapper rules; no @media, @import or !important; url() only https; keep colours, fonts, font sizes, weights, radius, borders, padding and shadows that the original sets for that part; leave out anything the original doesn't set.
