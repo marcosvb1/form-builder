@@ -107,4 +107,15 @@ export const tools = defineTools({
       }
     },
   },
+  delete_form: {
+    description:
+      "Delete one of the user's own forms with all its responses. This can't be undone: confirm with the person first. Call list_forms first for the id.",
+    risk: "write",
+    input: forms.formIdInput,
+    handler: async (input, { user }) => {
+      if (!(await formFor(user, input.formId, "write"))) throw new ToolError("No form with that id you can delete");
+      await forms.deleteForm(user, input);
+      return { deleted: input.formId };
+    },
+  },
 });
