@@ -8,6 +8,8 @@ export default defineEveryApp({
   access: "everyone",
   resources: {
     d1: ["DB"],
+    // Opens an imported form's page to read the styles a visitor really sees.
+    browser: ["BROWSER"],
   },
   // Respondents are usually not members: the form page and its submit
   // endpoint are open, plus the built assets the page loads.

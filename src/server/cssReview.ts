@@ -2,6 +2,7 @@ import { aiBaseUrl, createGatewayFetch, refusalFromError } from "@every-app/sdk/
 import { z } from "zod";
 import { lintCss } from "@/lib/cssLint";
 import { cssProblem } from "@/lib/form";
+import { lookText, readFormLook } from "@/server/browserLook";
 import type { Imported } from "@/server/importer";
 
 export const reviewInput = z
@@ -24,7 +25,8 @@ When original rules conflict, the more specific selector wins (an id or more cla
 Sizes in vw or vh change with the window: write px instead (about 1vw = 14px on a laptop).
 Leave out the site's layout hacks: widths, max-widths, positions, offsets, and zero paddings or margins on fields. Keep a field's padding only when the original sets a real one.
 Rules: one rule per part (plus :hover or :focus only where something changes); no property set twice or overridden by a later shorthand; no icon, spinner or wrapper rules; no @media, @import or !important; url() only https; keep colours, fonts, font sizes, weights, radius, borders, padding and shadows that the original sets for that part; leave out anything the original doesn't set.
-When the original rules are given, they are the reference: the current CSS was converted from them automatically and may carry mistakes such as phone-only sizes or an icon's size on the button.
+When the browser's computed styles are given, they are the truth: they are what a visitor sees on a laptop, after every sheet, script and the cascade. Write CSS that reproduces them for each part (submit_hover and choice_selected list only what changes). Skip values that are a browser default (black text, 400 weight, transparent, 0) unless the part needs them. Use the original rules only to tell which parts the site styled on purpose.
+Otherwise, when the original rules are given, they are the reference: the current CSS was converted from them automatically and may carry mistakes such as phone-only sizes or an icon's size on the button.
 Reply with one JSON object only, no prose and no code fence: {"css": string with \\n for line breaks, "notes": [up to 5 short sentences on what you changed and why]}`;
 
 const answerSchema = z.object({
@@ -61,17 +63,18 @@ export function readAnswer(content: string): z.infer<typeof answerSchema> | null
 }
 
 /** Asks the workspace's default model to clean the CSS (a second try when the answer is unreadable). */
-export async function reviewCss(env: object, css: string, original = ""): Promise<Review> {
+export async function reviewCss(env: object, css: string, original = "", computed = ""): Promise<Review> {
   try {
-    return await reviewOnce(env, css, original);
+    return await reviewOnce(env, css, original, computed);
   } catch (error) {
-    if (error instanceof ReviewError && /unreadable/.test(error.message)) return reviewOnce(env, css, original);
+    if (error instanceof ReviewError && /unreadable/.test(error.message)) return reviewOnce(env, css, original, computed);
     throw error;
   }
 }
 
-async function reviewOnce(env: object, css: string, original: string): Promise<Review> {
+async function reviewOnce(env: object, css: string, original: string, computed: string): Promise<Review> {
   const prompt = [
+    computed ? `Computed styles in the browser at 1366px wide:\n${computed}` : "",
     original ? `Original rules from the site:\n${original}` : "",
     `Current CSS:\n${css || "(empty)"}`,
   ]
@@ -114,14 +117,28 @@ async function reviewOnce(env: object, css: string, original: string): Promise<R
   return { css: next, notes: parsed.notes, lint: lintCss(next) };
 }
 
-/** An imported form's CSS, reviewed against the site's own rules; on failure it keeps the conversion. */
-export async function reviewImported(env: object, imported: Imported): Promise<Imported> {
+/**
+ * An imported form's CSS, rewritten from what the browser shows on the site
+ * (and the site's own rules); on failure it keeps the automatic conversion.
+ */
+export async function reviewImported(env: object, imported: Imported, url: string): Promise<Imported> {
   const theme = imported.definition.theme;
-  if (!imported.sourceCss && !theme.css) return imported;
   const warnings = [...imported.warnings];
+  let computed = "";
+  if (imported.source === "html") {
+    try {
+      const look = await readFormLook(env, url);
+      computed = look ? lookText(look) : "";
+      if (!computed) warnings.push("The browser couldn't find the form on the page; the CSS comes from the site's sheets only.");
+    } catch (error) {
+      console.warn("browser look failed", error);
+      warnings.push("The browser couldn't open the page; the CSS comes from the site's sheets only.");
+    }
+  }
+  if (!computed && !imported.sourceCss && !theme.css) return imported;
   let css = theme.css;
   try {
-    const review = await reviewCss(env, theme.css, imported.sourceCss ?? "");
+    const review = await reviewCss(env, theme.css, imported.sourceCss ?? "", computed);
     css = review.css;
     if (review.notes.length) warnings.push(`CSS reviewed by AI: ${review.notes.join(" ")}`);
   } catch (error) {

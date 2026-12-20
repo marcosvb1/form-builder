@@ -44,7 +44,7 @@ export const importForm = createServerFn({ method: "POST" })
   .validator((data: unknown) => importer.importInput.parse(data))
   .handler(async ({ data, context: { user } }) => {
     await rememberUser(user);
-    const imported = await cssReview.reviewImported(env, await importer.importFromUrl(data.url));
+    const imported = await cssReview.reviewImported(env, await importer.importFromUrl(data.url), data.url);
     const { id } = await forms.createForm(user, imported.title, imported.definition);
     return { id, warnings: imported.warnings, questions: imported.definition.questions.length };
   });

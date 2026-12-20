@@ -55,7 +55,7 @@ export const tools = defineTools({
     handler: async (input, { user }) => {
       let imported: importer.Imported;
       try {
-        imported = await cssReview.reviewImported(env, await importer.importFromUrl(input.url));
+        imported = await cssReview.reviewImported(env, await importer.importFromUrl(input.url), input.url);
       } catch (cause) {
         if (cause instanceof importer.ImportError) throw new ToolError(cause.message);
         throw cause;
