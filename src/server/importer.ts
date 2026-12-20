@@ -704,10 +704,7 @@ export function readTheme(html: string, sheets: string[]): FormTheme {
   const inline = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]!).join("\n");
   // Linked sheets come first and inline styles last, as the page applies them.
   const css = [...sheets, inline].join("\n");
-  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
-    selector: m[1]!.trim(),
-    body: m[2]!,
-  }));
+  const rules = topLevelRules(css);
 
   let accent = "";
   let font = "";
@@ -734,6 +731,49 @@ export function readTheme(html: string, sheets: string[]): FormTheme {
   }
   return { accent, font, css: formCss(rules) };
 }
+
+/**
+ * The plain `selector { body }` rules at the top of a sheet. Rules inside
+ * @media, @supports and the like are left out: they are the phone or print
+ * versions, and would override the page's own look.
+ */
+export function topLevelRules(css: string): { selector: string; body: string }[] {
+  const rules: { selector: string; body: string }[] = [];
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  let depth = 0;
+  let start = 0;
+  let selector = "";
+  let skipping = false;
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    if (ch === "{") {
+      if (depth === 0) {
+        selector = clean.slice(start, i).trim();
+        skipping = selector.startsWith("@");
+        start = i + 1;
+      }
+      depth++;
+    } else if (ch === "}") {
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) {
+        if (!skipping) rules.push({ selector: selector.replace(/^[;\s]+/, ""), body: clean.slice(start, i) });
+        start = i + 1;
+        skipping = false;
+      }
+    } else if (ch === ";" && depth === 0) {
+      start = i + 1; // @charset, @import
+    }
+  }
+  return rules;
+}
+
+// A shorthand replaces the longhands set before it.
+const LONGHANDS: Record<string, string[]> = {
+  background: ["background-color"],
+  border: ["border-color", "border-width", "border-style"],
+  padding: [],
+  outline: [],
+};
 
 // The original form's own rules, mapped onto the Form Builder's parts: the
 // fields, the labels (question titles), the choices and the submit button.
@@ -775,9 +815,21 @@ function formCss(rules: { selector: string; body: string }[]): string {
       const name = declaration.slice(0, at).trim().toLowerCase();
       const value = declaration.slice(at + 1).trim();
       if (!KEPT.has(name) || !value || /url\(|expression|var\(/i.test(value) || value.length > 200) continue;
+      if (/^(inherit|initial|unset|revert)(\s*!important)?$/i.test(value)) continue;
+      for (const longhand of LONGHANDS[name] ?? []) props.delete(longhand);
+      // Set again at its place in the cascade: the last one wins.
+      props.delete(name);
       props.set(name, value);
     }
     if (props.size) out.set(target, props);
+  }
+  // A hover or focus rule only says what changes.
+  for (const [target, props] of out) {
+    const state = STATES.find((st) => target.endsWith(st));
+    if (!state) continue;
+    const base = out.get(target.split(", ").map((t) => t.slice(0, -state.length)).join(", "));
+    for (const [name, value] of props) if (base?.get(name) === value) props.delete(name);
+    if (!props.size) out.delete(target);
   }
   const css = [...out]
     .map(([target, props]) => `${target} {\n${[...props].map(([k, v]) => `  ${k}: ${v};`).join("\n")}\n}`)

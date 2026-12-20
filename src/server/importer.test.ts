@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cleanFont, formStylesheets, hex, hiddenName, parseImport, readTheme, safeUrl } from "./importer";
+import { cleanFont, formStylesheets, hex, hiddenName, parseImport, readTheme, safeUrl, topLevelRules } from "./importer";
 import { cssProblem } from "@/lib/form";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
@@ -182,5 +182,21 @@ describe("hidden field values", () => {
       lead: "x",
     });
     expect(hiddenValues(definition, { campanha: "black" }).campanha).toBe("black");
+  });
+});
+
+describe("the form's CSS", () => {
+  it("keeps only the page's own rules, not the phone versions", () => {
+    const css = `/* x */ @charset "utf-8"; .f .btn{font-size:18px} @media (max-width:767px){.f .btn{font-size:12px}} .f label{color:#111}`;
+    expect(topLevelRules(css)).toEqual([
+      { selector: ".f .btn", body: "font-size:18px" },
+      { selector: ".f label", body: "color:#111" },
+    ]);
+  });
+  it("drops longhands a later shorthand replaces and hover values that don't change", () => {
+    const css = readTheme("", [
+      "form .btn{background-color:#09e006;border-style:solid;border-width:2px} form .btn{background:#5b3fd9;border:0} form .btn:hover{background:#5b3fd9;color:#fff}",
+    ]).css;
+    expect(css).toBe('[data-fb="submit"] {\n  background: #5b3fd9;\n  border: 0;\n}\n[data-fb="submit"]:hover {\n  color: #fff;\n}');
   });
 });
