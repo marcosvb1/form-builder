@@ -55,6 +55,28 @@ describe("forms", () => {
     expect(read.responses).toBe(0);
   });
 
+  it("carries a brand as a label: filters the list, survives a copy, never changes access", async () => {
+    const { id } = await forms.createForm(alice, "PasseiMed lead", undefined, "passeimed");
+    const other = await forms.createForm(alice, "No brand");
+    const ids = async (brand?: "passeimed" | "none") =>
+      (await forms.listForms(alice, { all: false, brand })).map((f) => f.id);
+    expect(await ids("passeimed")).toEqual([id]);
+    expect(await ids("none")).toContain(other.id);
+    expect(await ids("none")).not.toContain(id);
+    expect((await forms.duplicateForm(alice, { formId: id })).id).toBeTruthy();
+    expect((await ids("passeimed")).length).toBe(2);
+
+    await forms.updateBrand(alice, { formId: other.id, brand: "mem" });
+    expect((await forms.getForm(alice, { formId: other.id })).brandId).toBe("mem");
+    await forms.updateBrand(alice, { formId: other.id, brand: null });
+    expect((await forms.getForm(alice, { formId: other.id })).brandId).toBeNull();
+
+    // A brand gives nobody else access, and only the owner sets it.
+    expect(await formFor(bob, id, "read")).toBeNull();
+    await expect(forms.updateBrand(bob, { formId: id, brand: "pontuei" })).rejects.toThrow();
+    expect(forms.listInput.safeParse({ brand: "nope" }).success).toBe(false);
+  });
+
   it("accepts only public http(s) webhook addresses", () => {
     expect(forms.isWebhookUrl("https://hooks.example.com/x")).toBe(true);
     expect(forms.isWebhookUrl("http://localhost:8080")).toBe(false);

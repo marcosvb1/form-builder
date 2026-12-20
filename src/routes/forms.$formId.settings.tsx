@@ -2,6 +2,7 @@ import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router"
 import { ExternalLink, Plus, RefreshCw, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { BrandSelect } from "@/client/components/brand";
 import { CopyButton } from "@/client/components/CopyButton";
 import { SimpleSelect } from "@/client/components/SimpleSelect";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
@@ -24,6 +25,7 @@ import {
   saveFormSite,
   updateNotifications,
   updateSettings,
+  updateFormBrand,
   reviewFormCss,
 } from "@/serverFunctions/forms";
 
@@ -102,6 +104,7 @@ function SettingsPage() {
         </Card>
 
         <StatusCard form={form} />
+        <BrandCard form={form} />
         <HiddenFieldsCard form={form} link={link} />
         <LookCard form={form} />
         {site ? <AnalyticsSiteCard form={form} site={site} /> : null}
@@ -180,6 +183,39 @@ function StatusCard({ form }: { form: FormData }) {
             <Label htmlFor="one-per-browser">One response per browser</Label>
           </div>
           <Button type="submit" pending={action.pending} data-testid="save-settings">
+            Save
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function BrandCard({ form }: { form: FormData }) {
+  const action = useAction();
+  const [brand, setBrand] = useState<string | null>(form.brandId);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Marca</CardTitle>
+        <CardDescription>A label for filtering and grouping forms. It doesn&apos;t change who can see the form.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void action.run(
+              () => updateFormBrand({ data: { formId: form.id, brand: brand } }),
+              "Brand saved",
+            );
+          }}
+        >
+          <div className="grid gap-2">
+            <Label htmlFor="form-brand">Marca</Label>
+            <BrandSelect id="form-brand" wrapperClassName="w-60" value={brand} onValueChange={setBrand} />
+          </div>
+          <Button type="submit" pending={action.pending} data-testid="save-brand">
             Save
           </Button>
         </form>

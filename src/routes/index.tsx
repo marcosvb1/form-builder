@@ -3,6 +3,7 @@ import { Copy, Link2, Pencil, Plus, Sparkles, Trash2, User, Users } from "lucide
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/client/components/AppShell";
+import { BrandBadge, BrandFilter, BrandSelect } from "@/client/components/brand";
 import { ConfirmDialog } from "@/client/components/ConfirmDialog";
 import { EmptyState } from "@/client/components/EmptyState";
 import { FormDialog } from "@/client/components/FormDialog";
@@ -36,11 +37,13 @@ import {
 } from "@/serverFunctions/forms";
 
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>): { all?: boolean } => ({
+  validateSearch: (search: Record<string, unknown>): { all?: boolean; marca?: string } => ({
     all: search.all === true || search.all === "true" ? true : undefined,
+    marca: typeof search.marca === "string" && search.marca ? search.marca : undefined,
   }),
-  loaderDeps: ({ search }) => ({ all: search.all ?? false }),
-  loader: ({ deps }) => getFormsPage({ data: { all: deps.all } }),
+  loaderDeps: ({ search }) => ({ all: search.all ?? false, marca: search.marca }),
+  loader: ({ deps }) =>
+    getFormsPage({ data: { all: deps.all, brand: deps.marca } }),
   head: () => ({ meta: [{ title: "Forms" }] }),
   component: FormsPage,
 });
@@ -54,7 +57,7 @@ type Dialog =
 
 function FormsPage() {
   const { forms, isAdmin, aiOn } = Route.useLoaderData();
-  const { all } = Route.useSearch();
+  const { all, marca } = Route.useSearch();
   const router = useRouter();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -99,17 +102,23 @@ function FormsPage() {
         }
       />
 
-      {isAdmin ? (
-        <SegmentedToggle
-          items={[
-            { value: "mine", label: "My forms", icon: <User /> },
-            { value: "all", label: "Everyone's", icon: <Users /> },
-          ]}
-          value={all ? "all" : "mine"}
-          showLabels
-          onChange={(value) => navigate({ to: "/", search: { all: value === "all" ? true : undefined } })}
+      <div className="flex flex-wrap items-center gap-2">
+        {isAdmin ? (
+          <SegmentedToggle
+            items={[
+              { value: "mine", label: "My forms", icon: <User /> },
+              { value: "all", label: "Everyone's", icon: <Users /> },
+            ]}
+            value={all ? "all" : "mine"}
+            showLabels
+            onChange={(value) => navigate({ to: "/", search: { all: value === "all" ? true : undefined, marca } })}
+          />
+        ) : null}
+        <BrandFilter
+          value={marca}
+          onValueChange={(value) => navigate({ to: "/", search: { all, marca: value } })}
         />
-      ) : null}
+      </div>
 
       {error && !dialog ? (
         <Alert variant="destructive">
@@ -119,8 +128,8 @@ function FormsPage() {
 
       {forms.length === 0 ? (
         <EmptyState
-          title="No forms yet"
-          description="Create one and it will appear here."
+          title={marca ? "No forms for this brand" : "No forms yet"}
+          description={marca ? "Pick another brand or set a brand in a form's settings." : "Create one and it will appear here."}
           action={
             <Button onClick={() => setDialog({ kind: "new" })}>
               <Plus /> New form
@@ -134,6 +143,7 @@ function FormsPage() {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead className="hidden md:table-cell">Marca</TableHead>
                 <TableHead className="text-right">Responses</TableHead>
                 <TableHead className="hidden sm:table-cell">{all ? "Owner" : "Updated"}</TableHead>
                 <TableHead className="w-10" />
@@ -149,6 +159,9 @@ function FormsPage() {
                   </TableCell>
                   <TableCell>
                     <StatusBadge status={form.status} />
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell" data-testid="form-brand">
+                    <BrandBadge brandId={form.brandId} />
                   </TableCell>
                   <TableCell className="text-right tabular-nums" data-testid="form-responses">
                     {form.responses}
@@ -195,12 +208,14 @@ function FormsPage() {
           heading="New form"
           submitLabel="Create"
           initial=""
+          withBrand
+          initialBrand={marca && marca !== "none" ? marca : null}
           pending={pending}
           error={error}
           onClose={() => setDialog(null)}
-          onSubmit={(title) =>
+          onSubmit={(title, brand) =>
             run(async () => {
-              const created = await createForm({ data: { title } });
+              const created = await createForm({ data: { title, brand } });
               await open(created.id);
             })
           }
@@ -265,6 +280,8 @@ function TitleDialog({
   heading,
   submitLabel,
   initial,
+  withBrand = false,
+  initialBrand = null,
   pending,
   error,
   onClose,
@@ -273,12 +290,15 @@ function TitleDialog({
   heading: string;
   submitLabel: string;
   initial: string;
+  withBrand?: boolean;
+  initialBrand?: string | null;
   pending: boolean;
   error: string | null;
   onClose: () => void;
-  onSubmit: (title: string) => void;
+  onSubmit: (title: string, brand: string | null) => void;
 }) {
   const [title, setTitle] = useState(initial);
+  const [brand, setBrand] = useState<string | null>(initialBrand);
   return (
     <FormDialog
       title={heading}
@@ -294,11 +314,17 @@ function TitleDialog({
         className="space-y-2"
         onSubmit={(event) => {
           event.preventDefault();
-          if (title.trim()) onSubmit(title.trim());
+          if (title.trim()) onSubmit(title.trim(), brand);
         }}
       >
         <Label htmlFor="form-title">Name</Label>
         <Input id="form-title" autoFocus value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
+        {withBrand ? (
+          <div className="grid gap-2 pt-2">
+            <Label htmlFor="form-brand">Marca</Label>
+            <BrandSelect id="form-brand" value={brand} onValueChange={setBrand} />
+          </div>
+        ) : null}
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </form>
     </FormDialog>

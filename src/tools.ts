@@ -3,7 +3,9 @@
 import { env } from "cloudflare:workers";
 import { ToolError, defineTools } from "@every-app/sdk/server";
 import { z } from "zod";
+import { brandForHost } from "@/lib/brands";
 import { definitionSchema } from "@/lib/form";
+import { brandFilterInput, brandInput } from "@/server/base/brands";
 import { formFor } from "@/server/access";
 import * as cssReview from "@/server/cssReview";
 import * as forms from "@/server/forms";
@@ -13,10 +15,11 @@ import * as results from "@/server/results";
 
 export const tools = defineTools({
   list_forms: {
-    description: "List the user's forms with their status and response counts.",
+    description:
+      "List the user's forms with their status, brand (brandId, a label that doesn't change access) and response counts. Pass brand to list one brand's forms, or none for forms without a brand.",
     risk: "read",
-    input: z.object({}).strict(),
-    handler: (_input, { user }) => forms.listForms(user, { all: false }),
+    input: z.object({ brand: brandFilterInput }).strict(),
+    handler: (input, { user }) => forms.listForms(user, { all: false, brand: input.brand }),
   },
   create_form: {
     description:
@@ -27,6 +30,7 @@ export const tools = defineTools({
         title: z.string().trim().min(1).max(200),
         definition: definitionSchema,
         open: z.boolean().default(false),
+        brand: brandInput,
       })
       .strict(),
     handler: async (input, { user }) => {
@@ -34,6 +38,7 @@ export const tools = defineTools({
         user,
         input.title,
         input.definition,
+        input.brand ?? null,
       );
       if (input.open)
         await forms.updateSettings(user, {
@@ -49,7 +54,7 @@ export const tools = defineTools({
   },
   import_form: {
     description:
-      "Copy a form from a public web page into a new draft owned by the user: a WordPress/Elementor/Piotnet or any HTML <form>, a Google Form (…/viewform) or a Typeform link. It copies the questions, types, required flags, options, hidden fields, the redirect after submitting, the closest accent colour and font, the form's CSS (fields, labels, choices, button) and a single-page layout for web forms. The CSS is then reviewed by the workspace's AI model against the site's own rules and linted; warnings carry its notes. Logic and integrations aren't copied; warnings says what was left out. Returns the new form's id, link and warnings.",
+      "Copy a form from a public web page into a new draft owned by the user: a WordPress/Elementor/Piotnet or any HTML <form>, a Google Form (…/viewform) or a Typeform link. It copies the questions, types, required flags, options, hidden fields, the redirect after submitting, the closest accent colour and font, the form's CSS (fields, labels, choices, button) and a single-page layout for web forms. The CSS is then reviewed by the workspace's AI model against the site's own rules and linted; warnings carry its notes. Logic and integrations aren't copied; warnings says what was left out. The brand is set from the page's domain when it belongs to one of the brands. Returns the new form's id, brandId, link and warnings.",
     risk: "write",
     input: importer.importInput,
     handler: async (input, { user }) => {
@@ -60,11 +65,13 @@ export const tools = defineTools({
         if (cause instanceof importer.ImportError) throw new ToolError(cause.message);
         throw cause;
       }
-      const { id } = await forms.createForm(user, imported.title, imported.definition);
+      const brand = brandForHost(input.url)?.id ?? null;
+      const { id } = await forms.createForm(user, imported.title, imported.definition, brand);
       const created = await forms.getForm(user, { formId: id });
       return {
         id,
         title: imported.title,
+        brandId: brand,
         status: created.status,
         link: `/f/${created.slug}`,
         questions: imported.definition.questions.map((q) => ({ type: q.type, title: q.title, required: q.required })),
@@ -106,6 +113,16 @@ export const tools = defineTools({
       } catch (cause) {
         throw new ToolError(cause instanceof Error ? cause.message : "Couldn't save");
       }
+    },
+  },
+  update_form_brand: {
+    description:
+      "Set the brand of one of the user's own forms (a label for filtering and grouping; it doesn't change who sees the form), or null to clear it. Call list_forms first for the id.",
+    risk: "write",
+    input: forms.brandUpdateInput,
+    handler: async (input, { user }) => {
+      if (!(await formFor(user, input.formId, "write"))) throw new ToolError("No form with that id you can change");
+      return forms.updateBrand(user, input);
     },
   },
   delete_form: {
