@@ -9,17 +9,22 @@ import {
   type FormDefinition,
 } from "@/lib/form";
 import { requireForm, type Viewer } from "./access";
+import { brandFilterInput, brandInput, brandWhere, parseBrand } from "./base/brands";
 
 const formId = z.string().uuid();
 
 export const createFormInput = z
-  .object({ title: z.string().trim().min(1, "Give the form a name").max(200) })
+  .object({ title: z.string().trim().min(1, "Give the form a name").max(200), brand: brandInput })
   .strict();
 export const formIdInput = z.object({ formId }).strict();
 export const renameInput = z
   .object({ formId, title: z.string().trim().min(1, "Give the form a name").max(200) })
   .strict();
-export const listInput = z.object({ all: z.boolean().default(false) }).strict();
+export const listInput = z
+  .object({ all: z.boolean().default(false), brand: brandFilterInput })
+  .strict();
+/** A empresa é uma etiqueta: filtra e agrupa, não muda quem vê o form. */
+export const brandUpdateInput = z.object({ formId, brand: brandInput }).strict();
 export const saveDefinitionInput = z
   .object({ formId, definition: definitionSchema })
   .strict();
@@ -80,13 +85,14 @@ export function parseDefinition(json: string): FormDefinition {
   return definitionSchema.parse(JSON.parse(json));
 }
 
-export async function listForms(user: Viewer, { all }: z.infer<typeof listInput>) {
+export async function listForms(user: Viewer, { all, brand }: z.infer<typeof listInput>) {
   const everyone = all && isAdmin(user);
   const rows = await db
     .select({
       id: forms.id,
       title: forms.title,
       status: forms.status,
+      brandId: forms.brandId,
       ownerId: forms.ownerId,
       ownerEmail: users.email,
       updatedAt: forms.updatedAt,
@@ -95,9 +101,11 @@ export async function listForms(user: Viewer, { all }: z.infer<typeof listInput>
     .from(forms)
     .leftJoin(users, eq(users.id, forms.ownerId))
     .where(
-      everyone
-        ? eq(forms.orgId, user.orgId)
-        : and(eq(forms.orgId, user.orgId), eq(forms.ownerId, user.id)),
+      and(
+        eq(forms.orgId, user.orgId),
+        everyone ? undefined : eq(forms.ownerId, user.id),
+        brandWhere(forms.brandId, brand),
+      ),
     )
     .orderBy(desc(forms.updatedAt), forms.id);
   return rows.map((row) => ({ ...row, mine: row.ownerId === user.id }));
@@ -107,6 +115,7 @@ export async function createForm(
   user: Viewer,
   title: string,
   definition: FormDefinition = blankDefinition(title),
+  brandId: string | null = null,
 ) {
   const id = crypto.randomUUID();
   await db.insert(forms).values({
@@ -114,6 +123,7 @@ export async function createForm(
     ownerId: user.id,
     orgId: user.orgId,
     title,
+    brandId,
     slug: newSlug(),
     definition: JSON.stringify(definitionSchema.parse(definition)),
     webhookSecret: randomToken(24),
@@ -135,7 +145,12 @@ export async function renameForm(user: Viewer, input: z.infer<typeof renameInput
 /** A copy with the questions, logic and endings; no responses, closed to respondents. */
 export async function duplicateForm(user: Viewer, input: z.infer<typeof formIdInput>) {
   const source = await requireForm(user, input.formId, "write");
-  return createForm(user, `${source.title} (copy)`.slice(0, 200), parseDefinition(source.definition));
+  return createForm(
+    user,
+    `${source.title} (copy)`.slice(0, 200),
+    parseDefinition(source.definition),
+    source.brandId,
+  );
 }
 
 export async function deleteForm(user: Viewer, input: z.infer<typeof formIdInput>) {
@@ -160,6 +175,7 @@ export async function getForm(user: Viewer, input: z.infer<typeof formIdInput>) 
     title: form.title,
     slug: form.slug,
     status: form.status,
+    brandId: form.brandId,
     closesAt: form.closesAt,
     responseLimit: form.responseLimit,
     onePerBrowser: form.onePerBrowser,
@@ -180,6 +196,14 @@ export async function saveDefinition(user: Viewer, input: z.infer<typeof saveDef
     .set({ definition: JSON.stringify(input.definition), updatedAt: now() })
     .where(eq(forms.id, input.formId));
   return { id: input.formId };
+}
+
+export async function updateBrand(user: Viewer, input: z.infer<typeof brandUpdateInput>) {
+  await requireForm(user, input.formId, "write");
+  const brandId = parseBrand(input.brand);
+  if (brandId !== undefined)
+    await db.update(forms).set({ brandId, updatedAt: now() }).where(eq(forms.id, input.formId));
+  return { id: input.formId, brandId: brandId ?? null };
 }
 
 export async function updateSettings(user: Viewer, input: z.infer<typeof settingsInput>) {

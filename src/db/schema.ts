@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { brandId } from "./columns";
 
 const timestamp = (name: string) =>
   text(name)
@@ -40,6 +41,8 @@ export const forms = sqliteTable(
       .default(false),
     /** OpenAnalytics site this form counts in; null uses the organization's. */
     analyticsSiteId: text("analytics_site_id"),
+    /** Empresa do form (etiqueta da lista do design system); nula = sem empresa. Não muda acesso. */
+    brandId: brandId(),
     createdAt: timestamp("created_at"),
     updatedAt: timestamp("updated_at"),
   },

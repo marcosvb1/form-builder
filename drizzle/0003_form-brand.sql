@@ -1,0 +1,1 @@
+ALTER TABLE `forms` ADD `brand_id` text;

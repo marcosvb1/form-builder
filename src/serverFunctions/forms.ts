@@ -8,6 +8,7 @@ import * as cssReview from "@/server/cssReview";
 import * as forms from "@/server/forms";
 import * as formSite from "@/server/formSite";
 import * as importer from "@/server/importer";
+import { brandForHost } from "@/lib/brands";
 
 // Each runs behind ensureUserMiddleware: `context.user` is the member the
 // Gateway signed in, and every query checks what they may do with the form.
@@ -26,7 +27,7 @@ export const createForm = createServerFn({ method: "POST" })
   .validator((data: unknown) => forms.createFormInput.parse(data))
   .handler(async ({ data, context: { user } }) => {
     await rememberUser(user);
-    return forms.createForm(user, data.title);
+    return forms.createForm(user, data.title, undefined, data.brand ?? null);
   });
 
 export const draftForm = createServerFn({ method: "POST" })
@@ -45,7 +46,9 @@ export const importForm = createServerFn({ method: "POST" })
   .handler(async ({ data, context: { user } }) => {
     await rememberUser(user);
     const imported = await cssReview.reviewImported(env, await importer.importFromUrl(data.url), data.url);
-    const { id } = await forms.createForm(user, imported.title, imported.definition);
+    // A empresa do site de onde veio o form, quando o domínio é de uma delas.
+    const brand = brandForHost(data.url)?.id ?? null;
+    const { id } = await forms.createForm(user, imported.title, imported.definition, brand);
     return { id, warnings: imported.warnings, questions: imported.definition.questions.length };
   });
 
@@ -96,6 +99,11 @@ export const updateSettings = createServerFn({ method: "POST" })
   .middleware([ensureUserMiddleware])
   .validator((data: unknown) => forms.settingsInput.parse(data))
   .handler(({ data, context: { user } }) => forms.updateSettings(user, data));
+
+export const updateFormBrand = createServerFn({ method: "POST" })
+  .middleware([ensureUserMiddleware])
+  .validator((data: unknown) => forms.brandUpdateInput.parse(data))
+  .handler(({ data, context: { user } }) => forms.updateBrand(user, data));
 
 export const getNotifications = createServerFn()
   .middleware([ensureUserMiddleware])
