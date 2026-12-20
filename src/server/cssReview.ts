@@ -132,7 +132,8 @@ export async function reviewImported(env: object, imported: Imported, url: strin
       if (!computed) warnings.push("The browser couldn't find the form on the page; the CSS comes from the site's sheets only.");
     } catch (error) {
       console.warn("browser look failed", error);
-      warnings.push("The browser couldn't open the page; the CSS comes from the site's sheets only.");
+      const why = error instanceof Error ? error.message.slice(0, 200) : "error";
+      warnings.push(`The browser couldn't read the form (${why}); the CSS comes from the site's sheets only.`);
     }
   }
   if (!computed && !imported.sourceCss && !theme.css) return imported;

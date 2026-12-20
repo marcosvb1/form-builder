@@ -29,7 +29,12 @@ export async function readFormLook(env: object, url: string): Promise<FormLook |
     // Bundlers may wrap functions in __name(); the page has no such helper.
     await page.evaluate("globalThis.__name = (f) => f");
     const found = await page.evaluate(markParts);
-    if (!found) return null;
+    if (!found) {
+      const seen = await page.evaluate(
+        () => `${document.title.slice(0, 80)} | ${location.href.slice(0, 120)} | ${document.querySelectorAll("input, textarea, select").length} inputs`,
+      );
+      throw new Error(`no visible form (${seen})`);
+    }
     const look: FormLook = await page.evaluate(readParts, PROPS);
     if (await page.$('[data-fbx="submit"]')) {
       await page.hover('[data-fbx="submit"]').catch(() => undefined);
